@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}
+your notes
+{% endblock %}
+
+ {% block scr %}
+
+    <script>
+        alert("Welcome to your notes page!");
+    </script>
+{% endblock %}
+
+ {% block content %}
+
+
+
+
+
+    <h1>your notes, {{username}}</h1>
+
+
+    <div class="notes">
+        {% for note in notes %}
+            <div class="note">
+                <!-- <h2>{{ note["title"] }}</h2> -->
+                <p>{{ note[0] }}</p>
+            </div>
+        {% endfor %}
+
+
+        {{notes}}
+    </div>
+
+            
+{% endblock %}
+
+
+
+ 
+
+
+

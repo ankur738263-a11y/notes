@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}
+home-loginnjn
+{% endblock %}
+
+ {% block content %}
+
+
+
+
+
+    <h1>log in</h1>
+ <form id="myForm" action="{{ url_for('login') }}" method="POST">
+
+    <input type="text" class="username" name="username">
+    <input type="text" name="password">
+    <button type="submit">Send</button>
+
+
+</div>
+
+{% if error %}
+
+        <p style="color:red;">
+            {{ error }}
+        </p>
+
+    {% endif %}
+</form>
+            
+{% endblock %}
+
+
+
+ 
+
+
+

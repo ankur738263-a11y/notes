@@ -1,0 +1,224 @@
+from ast import Add
+# import jsonify
+from flask import (
+    Flask,
+    render_template,
+    redirect,
+    render_template_string,
+    url_for,
+    request,
+    session,
+    jsonify
+)
+
+import json
+
+app = Flask(__name__)
+app.config['TEMPLATES_AUTO_RELOAD'] = True
+# Required for session system
+app.secret_key = "supersecretkey"
+
+
+@app.route('/', methods=["GET", "POST"])
+def home():
+    if "user" in session:
+
+        username = session["user"]
+        return redirect(url_for("dashboard"))
+    if request.method == 'POST':
+
+        username = request.form.get('username')
+        password = request.form.get('password')
+
+        # Read users
+        with open("login.json", "r") as file:
+            users = json.load(file)
+
+        # Check duplicate username
+        for user in users:
+
+            if user["username"] == username:
+
+                return render_template(
+                    'register.html',
+                    error="Username already exists"
+                )
+
+        # Create new user
+        new_user = {
+            "username": username,
+            "password": password
+        }
+
+        # Add user
+        users.append(new_user)
+
+        # Save file
+        with open("login.json", "w") as file:
+            json.dump(users, file, indent=4)
+
+        # REMEMBER USER
+        session["user"] = username
+
+        return redirect(url_for('dashboard'))
+
+    return render_template('register.html')
+
+
+@app.route('/login', methods=["GET", "POST"])
+def login():
+    if "user" in session:
+
+        username = session["user"]
+        return redirect(url_for("dashboard"))
+    if request.method == "POST":
+
+        username = request.form.get("username")
+        password = request.form.get("password")
+
+        with open("login.json", "r") as file:
+            users = json.load(file)
+
+        # Check login
+        for user in users:
+
+            if (
+                user["username"] == username
+                and user["password"] == password
+            ):
+
+                # Remember user
+                session["user"] = username
+
+                return redirect(url_for("dashboard"))
+
+        return render_template(
+            "login.html",
+            error="Invalid username or password"
+        )
+
+    return render_template('login.html')
+
+
+@app.route('/dashboard')
+def dashboard():
+
+    # Check if logged in
+    if "user" in session:
+        
+        username = session["user"]
+
+        return render_template("dashboard.html", username=username)
+
+    return redirect(url_for("login"))
+
+@app.route('/create-note', methods=["GET", "POST"])
+def createnote():
+
+    if "user" not in session:
+        return redirect(url_for("login"))
+
+    username = session["user"]
+
+    if request.method == "POST":
+
+        data = request.get_json()
+
+        title = data["title"]
+        content = data["content"]
+        try:
+            with open("notes.json", "r") as file:
+                posts = json.load(file)
+        except FileNotFoundError:
+            posts = []
+
+        user_found = False
+
+        for user in posts:
+
+            if user["username"] == username:
+
+                new_note = {
+                    "title": title,
+                    "content": content
+                }
+
+                user["content"].append(new_note)
+
+                user_found = True
+
+                break
+
+        # If user does not exist
+        if not user_found:
+
+            new_user = {
+                "username": username,
+                "content": [
+                    {
+                        "title": title,
+                        "content": content
+                    }
+                ]
+            }
+
+            posts.append(new_user)
+
+        with open("notes.json", "w") as file:
+            json.dump(posts, file, indent=4)
+
+        return jsonify({
+            "message": "Successfully added"
+        })
+
+    return render_template("create.html")
+
+    # return redirect(url_for("login"))
+# @app.route('/welcome')
+# def welcome():
+
+#     # Check if logged in
+#     if "user" in session:
+
+#         username = session["user"]
+
+#         return f"Welcome {username}"
+
+#     return render_template("welcome.html", )
+
+@app.route('/logout')
+def logout():
+
+    session.pop("user", None)
+
+    return redirect(url_for("login"))
+
+@app.route('/allnotes')
+def allnotes():
+
+    if "user" not in session:
+        return redirect(url_for("login"))
+
+    username = session["user"]
+
+    # try:
+    with open("notes.json", "r") as file:
+            posts = json.load(file)
+    # except FileNotFoundError:
+        # posts = []
+
+    user_notes = []
+    # user_title = []
+    for user in posts:
+        if user["username"] == username:
+
+            # user_notes.append(user["title"])
+            user_notes.append(user["content"])
+            break
+
+    
+
+    return render_template("allnotes.html", username=username, notes=user_notes)
+
+if __name__ == '__main__':
+    app.run(debug=True)

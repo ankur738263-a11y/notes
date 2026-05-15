@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}
+home-loginnjn
+{% endblock %}
+
+ {% block content %}
+
+
+<div class="cn">
+    <h1>create note</h1>
+
+    <form id="registerform" >
+
+        <input id="title" type="text" name="title" placeholder="Title">
+
+        <br><br>
+        <textarea id="content" name="content" placeholder="Content"></textarea>
+        <button type="submit">Create</button>
+
+    </form>
+    {{sub}}
+</div>
+
+
+ 
+
+
+            
+{% endblock %}
+
+
+{% block scr %}
+
+
+    <script>
+
+        const form = document.getElementById("registerform")
+
+        form.addEventListener("submit", async function(event) {
+
+            // Stop normal form reload
+            event.preventDefault()
+
+            // Get input values
+            const tit =
+                document.getElementById("title").value
+
+            const con =
+                document.getElementById("content").value
+
+            // Send data to Flask
+            const response = await fetch("/create-note", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    title: tit,
+                    content: con
+                })
+
+            })
+
+            // Convert response JSON
+            const data = await response.json()
+
+            alert(data.message)
+
+        })
+
+    </script>
+
+{% endblock %}
+
+
+

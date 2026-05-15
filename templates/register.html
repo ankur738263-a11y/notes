@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}
+home-register
+{% endblock %}
+
+ {% block content %}
+
+
+
+
+ <h1>register here guest</h1>
+
+ <form id="myForm" action="{{ url_for('home') }}" method="POST">
+
+    <input type="text" class="username" name="username">
+    <input type="password" name="password">
+    <button type="submit">Send</button>
+<div class="log">
+
+    <a href="{{ url_for('login') }}">login</a>
+
+</div>
+
+{% if error %}
+
+        <p style="color:red;">
+            {{ error }}
+        </p>
+
+    {% endif %}
+</form>
+            
+{% endblock %}
+
+
+
+ {% block scr %}
+
+<script>
+
+
+alert("Welcome to the Notes App!");
+
+const form = document.getElementById("myForm");
+
+form.addEventListener("submit", function(event) {
+
+    const username = document.querySelector(".username").value;
+
+    if (username.length < 3) {
+
+        alert("Username too short");
+
+        event.preventDefault();
+    }
+
+});
+
+</script>
+
+{% endblock %}
+
+
+
+
