@@ -213,10 +213,13 @@ def allnotes():
         if user["username"] == username:
 
             # user_notes.append(user["title"])
-            user_notes.append(user["content"])
+            for u in user["content"]:  
+                user_notes.append(u)
             break
+    # sum = user_notes.
+    # print(sum)
 
-    
+    # h = type(user_notes[0])
 
     return render_template("allnotes.html", username=username, notes=user_notes)
 

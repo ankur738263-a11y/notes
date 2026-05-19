@@ -21,15 +21,13 @@ your notes
 
 
     <div class="notes">
-        {% for note in notes %}
-            <div class="note">
-                <!-- <h2>{{ note["title"] }}</h2> -->
-                <p>{{ note[0] }}</p>
-            </div>
-        {% endfor %}
-
-
-        {{notes}}
+     
+        ```
+    {% for post in notes %}
+        <h2>{{post["title"]}}</h2>
+        <p>{{post["content"]}}</p>
+    
+    {% endfor %}
     </div>
 
             
