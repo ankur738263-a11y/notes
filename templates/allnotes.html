@@ -3,39 +3,60 @@
 {% block title %}
 your notes
 {% endblock %}
+{% block extra_css %}
 
- {% block scr %}
 
-    <script>
-        alert("Welcome to your notes page!");
-    </script>
+
+{% endblock %}
+{% block scr %}
+
+<script>
+    
+    async function countRabbits(btn) {
+        const tit = btn.id;
+
+      
+
+        const res = await fetch(`/delpost/${encodeURIComponent(tit)}`, {
+                method: 'POST'
+               
+            });
+        // btn.closest(".note").remove()
+        console.log(res.status)
+        if (res.ok) {
+             btn.closest(".note").remove()
+            
+        }
+            
+    }
+</script>
 {% endblock %}
 
- {% block content %}
+{% block content %}
 
 
 
 
 
-    <h1>your notes, {{username}}</h1>
+<h1>your notes, {{username}}</h1>
 
 
-    <div class="notes">
-     
-        ```
+<div class="notes">
+
+
+    ```
     {% for post in notes %}
+    <div class="note">
         <h2>{{post["title"]}}</h2>
         <p>{{post["content"]}}</p>
-    
-    {% endfor %}
+
+
+        <button>EDIT</button>
+        <button id = '{{post["title"]}}' onclick="countRabbits(this)">DEL</button>
     </div>
 
-            
+    {% endfor %}
+</div>
+
+
 {% endblock %}
-
-
-
- 
-
-
-

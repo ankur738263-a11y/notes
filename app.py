@@ -25,7 +25,7 @@ def home():
 
         username = session["user"]
         return redirect(url_for("dashboard"))
-    if request.method == 'POST':
+    if request.method == 'POST': 
 
         username = request.form.get('username')
         password = request.form.get('password')
@@ -153,9 +153,11 @@ def createnote():
         if not user_found:
 
             new_user = {
+
                 "username": username,
                 "content": [
                     {
+                        
                         "title": title,
                         "content": content
                     }
@@ -173,18 +175,10 @@ def createnote():
 
     return render_template("create.html")
 
-    # return redirect(url_for("login"))
-# @app.route('/welcome')
-# def welcome():
 
-#     # Check if logged in
-#     if "user" in session:
 
-#         username = session["user"]
 
-#         return f"Welcome {username}"
-
-#     return render_template("welcome.html", )
+   
 
 @app.route('/logout')
 def logout():
@@ -222,6 +216,44 @@ def allnotes():
     # h = type(user_notes[0])
 
     return render_template("allnotes.html", username=username, notes=user_notes)
+
+
+
+@app.route("/delpost/<title>",methods=["GET", "POST"])
+def delpost(title):
+        
+        if "user" not in session:
+           
+            return redirect(url_for("login"))
+
+   
+        if request.method == "POST":
+            print("hello")
+            
+            print(title)
+            print("kkk")
+            try:
+                with open("notes.json", "r") as file:
+                   posts = json.load(file)
+            except FileNotFoundError:
+                
+                posts = []
+            for user in posts:
+                username = session["user"]
+                if user["username"] == username: 
+                    for con in user["content"]:
+                        if con["title"] == title:
+                           print(con["title"], "ankur")
+                           user["content"].remove(con) 
+                           with open("notes.json", "w") as file:
+                                json.dump(posts, file, indent=4)
+                                print("del")
+                           return render_template("dashboard.html")
+
+
+        return render_template("dashboard.html")      
+
+
 
 if __name__ == '__main__':
     app.run(debug=True)
