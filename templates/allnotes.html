@@ -5,14 +5,127 @@ your notes
 {% endblock %}
 {% block extra_css %}
 
+   <style>
 
+    .st{
+        border-radius: 10px;
+    }
+     #content {
+        width : 100%;
+        height : 100%;
+        resize: none;
+        overflow-y: auto;
+        box-sizing: border-box;
+        border-radius: 10px;
+        border: 5px solid black;
+    }
+    .pop{        /* background-color: black; */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        width: 100%;
+        height: 100%;
+        border-radius: 10px;
+        border: 10px solid black;
+        /* justify-content: center; */
+        background-color: white;
+    }
+    .popup-c{
+        /* justify-content: center; */
+        /* align-items: center; */
+        /* flex: ; */
+        /* background-color: red; */
+        padding: 10px;
+        /* margin: 20px; */
+    }
+    .popup-cc{
+        width: 70%;
+        /* background-color: black; */
+        height: 70%;
+
+    }
+    #closeBtn{
+        padding: 10px 20px;
+        font: fallback;
+        /* float: right; */
+
+    }    
+    .but{
+        position: relative;
+        left: 27%;
+        bottom: 10px;
+
+        /* float: left; */
+        /* width: 10%; */
+
+    }
+   </style>
 
 {% endblock %}
 {% block scr %}
 
 <script>
+    function editfunction(btn) {
+        const tit = btn.id;
+        const con = btn.name;
+
+        const notediv  = btn.closest(".note");
+        let popup = document.createElement('div')
+
+        popup.setAttribute("class", "st")
+        popup.style.position = "fixed";
+        popup.style.top = "50%";
+        popup.style.left = "50%";
+        popup.style.transform = "translate(-50%, -50%)";
+        popup.style.width = "600px";
+        popup.style.height = "400px"
+        popup.style.maxHeight = "90%";
+        popup.style.maxWidth = "90%";
+        popup.style.padding = "5px";
+        popup.style.background = "black";
+        popup.style.border = "1px solid black";
+        popup.style.boxShadow = "0 0 10px rgba(0,0,0,0.3)";
+        popup.style.zIndex = "1000";
+        popup.style.overflow = "auto";
+        popup.innerHTML = `
+        
+       <div class = "pop">
+         <div class = "popup-c"><h1>${tit}</h1></div>
+        <div class = "popup-c popup-cc">
+            
+            
+        <textarea class= "tex" id="content" name="content" placeholder="Content"> ${con}</textarea>
+            
+            
+        </div>
+
+
+        <div class = "but"> <button id="closeBtn" > DONE </button></div>
+        
+        </div>`;
+
+
+
+
+        document.body.appendChild(popup);
     
-    async function countRabbits(btn) {
+
+        const butt = document.querySelector(".but");
+        butt.addEventListener("click",(eve)=>{
+            console.log(eve.target, "ghftf")
+            content = document.querySelector(".tex").value;
+            console.log(content, "ankue")
+
+            efunction(tit, content, notediv )
+            
+            document.querySelector(".st").remove()
+        })
+
+       
+    
+    }
+    async function deletefunction(btn) {
         const tit = btn.id;
 
       
@@ -25,6 +138,34 @@ your notes
         console.log(res.status)
         if (res.ok) {
              btn.closest(".note").remove()
+            
+        }
+            
+    }
+
+    async function efunction(content, tit, event) {
+        // const btn = event.target;
+        let l = []
+        l.push(tit,content)
+
+        console.log(l)
+
+        const res = await fetch(`/editpost/${encodeURIComponent(l)}`, {
+                method: 'POST'
+               
+            });
+        // btn.closest(".note").remove()
+        console.log(res.status)
+        if (res.ok) {
+            console.log("ok")
+            // bkl = document.querySelector("#ex")
+            console.log(event.target)
+            // parentdiv = event.target.closest(".note")
+
+            
+            event.querySelector(".cont").innerText = tit;
+            // contentchild_div.innerText = content;
+
             
         }
             
@@ -48,11 +189,13 @@ your notes
     {% for post in notes %}
     <div class="note">
         <h2>{{post["title"]}}</h2>
-        <p>{{post["content"]}}</p>
+        <p class="cont">{{post["content"]}}</p>
 
 
-        <button>EDIT</button>
-        <button id = '{{post["title"]}}' onclick="countRabbits(this)">DEL</button>
+        <button id='{{post["title"]}} '  name ='{{post["content"]}}' onclick="editfunction(this);"  >EDIT</button>
+
+
+        <button id = '{{post["title"]}}' onclick="deletefunction(this)">DEL</button>
     </div>
 
     {% endfor %}

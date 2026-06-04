@@ -253,6 +253,43 @@ def delpost(title):
 
         return render_template("dashboard.html")      
 
+@app.route("/editpost/<data>",methods=["GET", "POST"])
+def epost(data):
+        
+        if "user" not in session:
+           
+            return redirect(url_for("login"))
+
+   
+        if request.method == "POST":
+            print("hello")
+            print(data)
+            data = data.strip()
+            datal = data.split(",")
+            # print(datal)
+            # print(title)
+            # print("kkk")
+            try:
+                with open("notes.json", "r") as file:
+                   posts = json.load(file)
+            except FileNotFoundError:
+                
+                posts = []
+            for user in posts:
+                username = session["user"]
+                if user["username"] == username: 
+                    for con in user["content"]:
+                        if con["title"] == datal[1]:
+                        #    print("found")
+                        #    print(con["title"], "ankur")
+                           con["content"]  = datal[0]
+                           with open("notes.json", "w") as file:
+                                json.dump(posts, file, indent=4)
+                                print("del")
+                           return render_template("dashboard.html")
+
+
+        return render_template("dashboard.html")      
 
 
 if __name__ == '__main__':
