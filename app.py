@@ -10,58 +10,102 @@ from flask import (
     session,
     jsonify
 )
+import sqlite3
 
 import json
-
+db = "db"
 app = Flask(__name__)
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 # Required for session system
 app.secret_key = "supersecretkey"
 
+def connect_sql():
+    conn = sqlite3.connect("notes.db")
+    curser = conn.cursor()
+    return curser, conn
+
+
+
+def open_json(file):
+    with open(file, "r") as file:
+            users = json.load(file)
+    return users
+
+
+# def save_json(file):
 
 @app.route('/', methods=["GET", "POST"])
 def home():
     if "user" in session:
-
+        
         username = session["user"]
         return redirect(url_for("dashboard"))
     if request.method == 'POST': 
 
         username = request.form.get('username')
         password = request.form.get('password')
-
+        if db == "json":
         # Read users
-        with open("login.json", "r") as file:
-            users = json.load(file)
+            users = open_json("login.json")
 
         # Check duplicate username
-        for user in users:
+            for user in users:
 
-            if user["username"] == username:
+                if user["username"] == username:
 
-                return render_template(
-                    'register.html',
-                    error="Username already exists"
-                )
+                    return render_template(
+                        'register.html',
+                        error="Username already exists"
+                    )
 
         # Create new user
-        new_user = {
-            "username": username,
-            "password": password
-        }
+            new_user = {
+                "username": username,
+                "password": password
+            }
 
         # Add user
-        users.append(new_user)
+            users.append(new_user)
 
         # Save file
-        with open("login.json", "w") as file:
-            json.dump(users, file, indent=4)
+            with open("login.json", "w") as file:
+                json.dump(users, file, indent=4)
 
         # REMEMBER USER
-        session["user"] = username
+            session["user"] = username
 
-        return redirect(url_for('dashboard'))
+            return redirect(url_for('dashboard'))
+        else :
+            cur = connect_sql()
+            try:
+                cur[0].execute("""
+CREATE TABLE IF NOT EXISTS login(
+                        ID INTEGER PRIMARY KEY AUTOINCREMENT ,
+                        username VARCHAR(50) NOT NULL UNIQUE,
+                        password_hash TEXT NOT NULL,
+                        created_at DATETIME DEFAULT CURRENT_TIMESTAMP);
 
+
+""")
+                cur[0].execute(
+                """INSERT INTO login(username,password_hash) VALUES(?,?)
+                """, (username, password)
+            )
+                
+                cur[1].commit()
+                cur[0].close()
+                
+            except sqlite3.IntegrityError:
+                 return render_template(
+                        'register.html',
+                        error="Username already exists"
+                    )
+
+
+            session["user"] = username
+
+            return redirect(url_for('dashboard'))
+            
     return render_template('register.html')
 
 
@@ -107,6 +151,8 @@ def dashboard():
     if "user" in session:
         
         username = session["user"]
+       
+     
 
         return render_template("dashboard.html", username=username)
 
