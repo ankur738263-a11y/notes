@@ -16,10 +16,13 @@ from werkzeug.security import check_password_hash, generate_password_hash
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "notes.db")
 LOGIN_JSON_PATH = os.path.join(BASE_DIR, "login.json")
-NOTES_JSON_PATH = os.path.join(BASE_DIR, "notes.json")
 
 # Auth backend: "db" for SQLite (notes.db), "json" for login.json
+# Notes are always stored in SQLite (notes.db).
 AUTH_BACKEND = os.environ.get("NOTES_AUTH_BACKEND", "db")
+
+DEFAULT_CATEGORIES = ("Personal", "Work", "Study", "Ideas")
+UNCATEGORIZED_VALUE = "__uncategorized__"
 
 app = Flask(__name__)
 app.config["TEMPLATES_AUTO_RELOAD"] = True
@@ -46,6 +49,21 @@ def init_db():
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS notes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                title TEXT NOT NULL,
+                content TEXT NOT NULL,
+                category TEXT NOT NULL DEFAULT '',
+                pinned INTEGER NOT NULL DEFAULT 0,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(username, title)
+            )
+            """
+        )
 
 
 def open_json(path):
@@ -60,6 +78,61 @@ def open_json(path):
 def save_json(path, data):
     with open(path, "w", encoding="utf-8") as file:
         json.dump(data, file, indent=4)
+
+
+def normalize_category(raw):
+    if not isinstance(raw, str):
+        return ""
+    cleaned = " ".join(raw.split())
+    return cleaned[:40]
+
+
+def parse_note_id(raw):
+    if isinstance(raw, bool):
+        return None
+    try:
+        note_id = int(raw)
+        return note_id if note_id > 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def row_to_note(row):
+    return {
+        "id": row["id"],
+        "title": row["title"],
+        "content": row["content"],
+        "category": row["category"] or "",
+        "pinned": bool(row["pinned"]),
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+    }
+
+
+def get_user_categories(username):
+    init_db()
+    with connect_sql() as conn:
+        rows = conn.execute(
+            """
+            SELECT DISTINCT category
+            FROM notes
+            WHERE username = ? AND category != ''
+            ORDER BY LOWER(category), category
+            """,
+            (username,),
+        ).fetchall()
+    return [row["category"] for row in rows]
+
+
+def get_suggested_categories(user_categories):
+    seen = set()
+    suggestions = []
+    for cat in list(user_categories) + list(DEFAULT_CATEGORIES):
+        key = cat.lower()
+        if key not in seen:
+            seen.add(key)
+            suggestions.append(cat)
+    return suggestions
 
 
 def register_user(username, password):
@@ -174,39 +247,42 @@ def createnote():
             return jsonify({"error": "Authentication required"}), 401
 
         data = request.get_json(silent=True) or {}
-        title = (data.get("title") or "").strip()
-        content = (data.get("content") or "").strip()
+        title = (data.get("title") or "").strip() if isinstance(data.get("title"), str) else ""
+        content = (data.get("content") or "").strip() if isinstance(data.get("content"), str) else ""
+        category = normalize_category(data.get("category", ""))
+        pinned = 1 if data.get("pinned") else 0
 
         if not title or not content:
             return jsonify({"error": "Title and content are required"}), 400
 
         username = session["user"]
-        posts = open_json(NOTES_JSON_PATH)
+        init_db()
+        try:
+            with connect_sql() as conn:
+                cur = conn.execute(
+                    """
+                    INSERT INTO notes (username, title, content, category, pinned)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (username, title, content, category, pinned),
+                )
+                row = conn.execute(
+                    "SELECT * FROM notes WHERE id = ?",
+                    (cur.lastrowid,),
+                ).fetchone()
+        except sqlite3.IntegrityError:
+            return jsonify({"error": "A note with this title already exists"}), 409
 
-        user_entry = next(
-            (user for user in posts if user.get("username") == username),
-            None,
-        )
-
-        if user_entry is not None:
-            if any(note.get("title") == title for note in user_entry["content"]):
-                return jsonify({"error": "A note with this title already exists"}), 409
-            user_entry["content"].append({"title": title, "content": content})
-        else:
-            posts.append(
-                {
-                    "username": username,
-                    "content": [{"title": title, "content": content}],
-                }
-            )
-
-        save_json(NOTES_JSON_PATH, posts)
-        return jsonify({"message": "Successfully added"}), 201
+        return jsonify({"message": "Successfully added", "note": row_to_note(row)}), 201
 
     if "user" not in session:
         return redirect(url_for("login"))
 
-    return render_template("create.html")
+    categories = get_user_categories(session["user"])
+    return render_template(
+        "create.html",
+        suggested_categories=get_suggested_categories(categories),
+    )
 
 
 @app.route("/logout")
@@ -221,50 +297,78 @@ def allnotes():
         return redirect(url_for("login"))
 
     username = session["user"]
-    posts = open_json(NOTES_JSON_PATH)
-
-    user_notes = []
-    for user in posts:
-        if user.get("username") == username:
-            user_notes = list(user.get("content", []))
-            break
-
     query = (request.args.get("q") or "").strip()
     scope = request.args.get("scope", "all")
     if scope not in ("all", "title", "content"):
         scope = "all"
+
+    selected_category = (request.args.get("category") or "").strip()
+    pinned_only = request.args.get("pinned") == "1"
+
     sort_order = request.args.get("sort", "default")
-    if sort_order not in ("default", "az", "za"):
+    if sort_order not in ("default", "updated", "oldest", "az", "za"):
         sort_order = "default"
 
-    total_notes = len(user_notes)
+    order_clauses = {
+        "default": "pinned DESC, id DESC",
+        "updated": "pinned DESC, updated_at DESC, id DESC",
+        "oldest": "pinned DESC, id ASC",
+        "az": "pinned DESC, LOWER(title) ASC, id DESC",
+        "za": "pinned DESC, LOWER(title) DESC, id DESC",
+    }
 
-    if query:
-        q_lower = query.lower()
-        filtered_notes = []
-        for note in user_notes:
-            title_match = q_lower in (note.get("title") or "").lower()
-            content_match = q_lower in (note.get("content") or "").lower()
-            if (
-                (scope == "all" and (title_match or content_match))
-                or (scope == "title" and title_match)
-                or (scope == "content" and content_match)
-            ):
-                filtered_notes.append(note)
-        user_notes = filtered_notes
+    init_db()
+    with connect_sql() as conn:
+        total_notes = conn.execute(
+            "SELECT COUNT(*) FROM notes WHERE username = ?",
+            (username,),
+        ).fetchone()[0]
 
-    if sort_order == "az":
-        user_notes.sort(key=lambda note: (note.get("title") or "").lower())
-    elif sort_order == "za":
-        user_notes.sort(key=lambda note: (note.get("title") or "").lower(), reverse=True)
+        where_clauses = ["username = ?"]
+        params = [username]
+
+        if query:
+            like_value = f"%{query}%"
+            if scope == "title":
+                where_clauses.append("title LIKE ?")
+                params.append(like_value)
+            elif scope == "content":
+                where_clauses.append("content LIKE ?")
+                params.append(like_value)
+            else:
+                where_clauses.append("(title LIKE ? OR content LIKE ? OR category LIKE ?)")
+                params.extend([like_value, like_value, like_value])
+
+        if selected_category == UNCATEGORIZED_VALUE:
+            where_clauses.append("category = ''")
+        elif selected_category:
+            where_clauses.append("LOWER(category) = LOWER(?)")
+            params.append(selected_category)
+
+        if pinned_only:
+            where_clauses.append("pinned = 1")
+
+        sql = (
+            f"SELECT * FROM notes WHERE {' AND '.join(where_clauses)} "
+            f"ORDER BY {order_clauses[sort_order]}"
+        )
+        rows = conn.execute(sql, params).fetchall()
+
+    user_notes = [row_to_note(row) for row in rows]
+    categories = get_user_categories(username)
 
     return render_template(
         "allnotes.html",
         username=username,
         notes=user_notes,
         total_notes=total_notes,
+        categories=categories,
+        suggested_categories=get_suggested_categories(categories),
+        uncategorized_value=UNCATEGORIZED_VALUE,
         query=query,
         scope=scope,
+        selected_category=selected_category,
+        pinned_only=pinned_only,
         sort_order=sort_order,
     )
 
@@ -275,22 +379,20 @@ def delpost():
         return jsonify({"error": "Authentication required"}), 401
 
     data = request.get_json(silent=True) or {}
-    title = data.get("title")
-    if not isinstance(title, str) or not title:
-        return jsonify({"error": "Note title is required"}), 400
+    note_id = parse_note_id(data.get("id"))
+    if note_id is None:
+        return jsonify({"error": "Valid note id is required"}), 400
 
-    username = session["user"]
-    posts = open_json(NOTES_JSON_PATH)
+    init_db()
+    with connect_sql() as conn:
+        cur = conn.execute(
+            "DELETE FROM notes WHERE id = ? AND username = ?",
+            (note_id, session["user"]),
+        )
+    if cur.rowcount == 0:
+        return jsonify({"error": "Note not found"}), 404
 
-    for user in posts:
-        if user.get("username") == username:
-            for note in user.get("content", []):
-                if note.get("title") == title:
-                    user["content"].remove(note)
-                    save_json(NOTES_JSON_PATH, posts)
-                    return jsonify({"message": "Note deleted"})
-
-    return jsonify({"error": "Note not found"}), 404
+    return jsonify({"message": "Note deleted"})
 
 
 @app.route("/editpost", methods=["POST"])
@@ -299,28 +401,96 @@ def epost():
         return jsonify({"error": "Authentication required"}), 401
 
     data = request.get_json(silent=True) or {}
-    title = data.get("title")
+    note_id = parse_note_id(data.get("id"))
     content = data.get("content")
-    if not isinstance(title, str) or not title or not isinstance(content, str):
-        return jsonify({"error": "Title and content are required"}), 400
+    if note_id is None or not isinstance(content, str):
+        return jsonify({"error": "Valid note id and content are required"}), 400
 
     content = content.strip()
     if not content:
         return jsonify({"error": "Content cannot be empty"}), 400
 
     username = session["user"]
-    posts = open_json(NOTES_JSON_PATH)
+    init_db()
+    with connect_sql() as conn:
+        existing = conn.execute(
+            "SELECT * FROM notes WHERE id = ? AND username = ?",
+            (note_id, username),
+        ).fetchone()
+        if not existing:
+            return jsonify({"error": "Note not found"}), 404
 
-    for user in posts:
-        if user.get("username") == username:
-            for note in user.get("content", []):
-                if note.get("title") == title:
-                    note["content"] = content
-                    save_json(NOTES_JSON_PATH, posts)
-                    return jsonify({"message": "Note updated", "content": content})
+        title = existing["title"]
+        if "title" in data:
+            raw_title = data.get("title")
+            if not isinstance(raw_title, str) or not raw_title.strip():
+                return jsonify({"error": "Title cannot be empty"}), 400
+            title = raw_title.strip()
 
-    return jsonify({"error": "Note not found"}), 404
+        category = (
+            normalize_category(data.get("category"))
+            if "category" in data
+            else existing["category"]
+        )
+
+        try:
+            conn.execute(
+                """
+                UPDATE notes
+                SET title = ?, content = ?, category = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND username = ?
+                """,
+                (title, content, category, note_id, username),
+            )
+        except sqlite3.IntegrityError:
+            return jsonify({"error": "Another note already has this title"}), 409
+
+        updated = conn.execute(
+            "SELECT * FROM notes WHERE id = ? AND username = ?",
+            (note_id, username),
+        ).fetchone()
+
+    return jsonify({"message": "Note updated", "note": row_to_note(updated)})
+
+
+@app.route("/toggle-pin", methods=["POST"])
+def toggle_pin():
+    if "user" not in session:
+        return jsonify({"error": "Authentication required"}), 401
+
+    data = request.get_json(silent=True) or {}
+    note_id = parse_note_id(data.get("id"))
+    if note_id is None:
+        return jsonify({"error": "Valid note id is required"}), 400
+
+    username = session["user"]
+    init_db()
+    with connect_sql() as conn:
+        cur = conn.execute(
+            """
+            UPDATE notes
+            SET pinned = CASE WHEN pinned = 1 THEN 0 ELSE 1 END
+            WHERE id = ? AND username = ?
+            """,
+            (note_id, username),
+        )
+        if cur.rowcount == 0:
+            return jsonify({"error": "Note not found"}), 404
+
+        row = conn.execute(
+            "SELECT * FROM notes WHERE id = ? AND username = ?",
+            (note_id, username),
+        ).fetchone()
+
+    note = row_to_note(row)
+    return jsonify(
+        {
+            "message": "Note pinned" if note["pinned"] else "Note unpinned",
+            "note": note,
+        }
+    )
 
 
 if __name__ == "__main__":
+    init_db()
     app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
