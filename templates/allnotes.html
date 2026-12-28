@@ -4,6 +4,49 @@
 
 {% block extra_css %}
 <style>
+    .search-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        margin: 1rem 0;
+        padding: 0.75rem;
+        background: white;
+        border-radius: 6px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .search-bar input[type="search"] {
+        flex: 1 1 220px;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 0.95rem;
+    }
+    .search-bar select,
+    .search-bar button,
+    .search-bar .clear-link {
+        padding: 0.5rem 0.75rem;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 0.95rem;
+        background: white;
+        color: #333;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .search-bar button[type="submit"] {
+        background-color: #2c3e50;
+        color: white;
+        border-color: #2c3e50;
+    }
+    .search-bar button[type="submit"]:hover {
+        background-color: #34495e;
+    }
+    .search-status {
+        margin-bottom: 1rem;
+        color: #555;
+        font-size: 0.9rem;
+    }
     .st {
         position: fixed;
         top: 50%;
@@ -65,16 +108,57 @@
         border-radius: 6px;
         box-shadow: 0 1px 3px rgba(0,0,0,0.1);
     }
+    .note[hidden] {
+        display: none;
+    }
+    .no-matches {
+        color: #666;
+        padding: 1rem 0;
+    }
 </style>
 {% endblock %}
 
 {% block content %}
 <h1>Your notes, {{ username }}</h1>
 
-<div class="notes">
+{% if total_notes > 0 %}
+<form class="search-bar" id="searchForm" action="{{ url_for('allnotes') }}" method="GET" data-server-query="{{ 'true' if query else 'false' }}">
+    <input
+        type="search"
+        id="searchInput"
+        name="q"
+        value="{{ query }}"
+        placeholder="Search notes..."
+        aria-label="Search notes"
+    >
+    <select id="scopeSelect" name="scope" aria-label="Search scope">
+        <option value="all" {% if scope == 'all' %}selected{% endif %}>Title &amp; content</option>
+        <option value="title" {% if scope == 'title' %}selected{% endif %}>Title only</option>
+        <option value="content" {% if scope == 'content' %}selected{% endif %}>Content only</option>
+    </select>
+    <select id="sortSelect" name="sort" aria-label="Sort notes">
+        <option value="default" {% if sort_order == 'default' %}selected{% endif %}>Default order</option>
+        <option value="az" {% if sort_order == 'az' %}selected{% endif %}>Title A–Z</option>
+        <option value="za" {% if sort_order == 'za' %}selected{% endif %}>Title Z–A</option>
+    </select>
+    <button type="submit">Search</button>
+    <button type="button" id="clearSearchBtn">Clear</button>
+</form>
+
+<p class="search-status" id="searchStatus">
+    Showing {{ notes|length }} of {{ total_notes }} note{{ '' if total_notes == 1 else 's' }}
+</p>
+{% endif %}
+
+<div class="notes" id="notesList">
     {% if notes %}
         {% for post in notes %}
-        <div class="note">
+        <div
+            class="note"
+            data-index="{{ loop.index0 }}"
+            data-title="{{ post['title'] }}"
+            data-content="{{ post['content'] }}"
+        >
             <h2>{{ post["title"] }}</h2>
             <p class="cont">{{ post["content"] }}</p>
 
@@ -93,14 +177,97 @@
             >DEL</button>
         </div>
         {% endfor %}
+    {% elif total_notes > 0 %}
+        <p class="no-matches" id="noMatchesMsg">No matching notes found.</p>
     {% else %}
-        <p>No notes yet. <a href="{{ url_for('createnote') }}">Create your first note</a>.</p>
+        <p id="emptyState">No notes yet. <a href="{{ url_for('createnote') }}">Create your first note</a>.</p>
     {% endif %}
 </div>
+
+{% if notes %}
+<p class="no-matches" id="noMatchesMsg" hidden>No matching notes found.</p>
+{% endif %}
 {% endblock %}
 
 {% block scr %}
 <script>
+const searchForm = document.getElementById("searchForm");
+const searchInput = document.getElementById("searchInput");
+const scopeSelect = document.getElementById("scopeSelect");
+const sortSelect = document.getElementById("sortSelect");
+const clearSearchBtn = document.getElementById("clearSearchBtn");
+const notesList = document.getElementById("notesList");
+const searchStatus = document.getElementById("searchStatus");
+const noMatchesMsg = document.getElementById("noMatchesMsg");
+const hasServerQuery = searchForm ? searchForm.dataset.serverQuery === "true" : false;
+let totalNotesCount = {{ total_notes }};
+
+function applyFilterAndSort() {
+    if (!notesList) {
+        return;
+    }
+    const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+    const scope = scopeSelect ? scopeSelect.value : "all";
+    const sortOrder = sortSelect ? sortSelect.value : "default";
+
+    const cards = Array.from(notesList.querySelectorAll(".note"));
+    cards.sort((a, b) => {
+        if (sortOrder === "az") {
+            return a.dataset.title.toLowerCase().localeCompare(b.dataset.title.toLowerCase());
+        }
+        if (sortOrder === "za") {
+            return b.dataset.title.toLowerCase().localeCompare(a.dataset.title.toLowerCase());
+        }
+        return Number(a.dataset.index) - Number(b.dataset.index);
+    });
+
+    let visibleCount = 0;
+    cards.forEach((card) => {
+        const title = card.dataset.title.toLowerCase();
+        const content = card.dataset.content.toLowerCase();
+        const titleMatch = title.includes(query);
+        const contentMatch = content.includes(query);
+
+        const matches =
+            !query ||
+            (scope === "all" && (titleMatch || contentMatch)) ||
+            (scope === "title" && titleMatch) ||
+            (scope === "content" && contentMatch);
+
+        card.hidden = !matches;
+        if (matches) {
+            visibleCount += 1;
+        }
+        notesList.appendChild(card);
+    });
+
+    if (searchStatus) {
+        const label = totalNotesCount === 1 ? "note" : "notes";
+        searchStatus.textContent = `Showing ${visibleCount} of ${totalNotesCount} ${label}`;
+    }
+
+    if (noMatchesMsg) {
+        noMatchesMsg.hidden = visibleCount > 0;
+    }
+}
+
+if (searchInput && scopeSelect && sortSelect && clearSearchBtn) {
+    searchInput.addEventListener("input", applyFilterAndSort);
+    scopeSelect.addEventListener("change", applyFilterAndSort);
+    sortSelect.addEventListener("change", applyFilterAndSort);
+    clearSearchBtn.addEventListener("click", () => {
+        if (hasServerQuery) {
+            window.location.href = "{{ url_for('allnotes') }}";
+            return;
+        }
+        searchInput.value = "";
+        scopeSelect.value = "all";
+        sortSelect.value = "default";
+        applyFilterAndSort();
+        searchInput.focus();
+    });
+}
+
 function editfunction(btn) {
     const existing = document.querySelector(".st");
     if (existing) {
@@ -181,6 +348,8 @@ async function deletefunction(btn) {
 
     if (res.ok) {
         btn.closest(".note").remove();
+        totalNotesCount = Math.max(0, totalNotesCount - 1);
+        applyFilterAndSort();
     } else {
         const data = await res.json().catch(() => ({}));
         alert(data.error || "Failed to delete note");
@@ -198,7 +367,9 @@ async function saveEdit(title, content, notediv, editBtn) {
 
     if (res.ok) {
         notediv.querySelector(".cont").textContent = content;
+        notediv.dataset.content = content;
         editBtn.dataset.content = content;
+        applyFilterAndSort();
         return true;
     }
 

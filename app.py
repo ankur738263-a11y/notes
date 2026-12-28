@@ -229,7 +229,44 @@ def allnotes():
             user_notes = list(user.get("content", []))
             break
 
-    return render_template("allnotes.html", username=username, notes=user_notes)
+    query = (request.args.get("q") or "").strip()
+    scope = request.args.get("scope", "all")
+    if scope not in ("all", "title", "content"):
+        scope = "all"
+    sort_order = request.args.get("sort", "default")
+    if sort_order not in ("default", "az", "za"):
+        sort_order = "default"
+
+    total_notes = len(user_notes)
+
+    if query:
+        q_lower = query.lower()
+        filtered_notes = []
+        for note in user_notes:
+            title_match = q_lower in (note.get("title") or "").lower()
+            content_match = q_lower in (note.get("content") or "").lower()
+            if (
+                (scope == "all" and (title_match or content_match))
+                or (scope == "title" and title_match)
+                or (scope == "content" and content_match)
+            ):
+                filtered_notes.append(note)
+        user_notes = filtered_notes
+
+    if sort_order == "az":
+        user_notes.sort(key=lambda note: (note.get("title") or "").lower())
+    elif sort_order == "za":
+        user_notes.sort(key=lambda note: (note.get("title") or "").lower(), reverse=True)
+
+    return render_template(
+        "allnotes.html",
+        username=username,
+        notes=user_notes,
+        total_notes=total_notes,
+        query=query,
+        scope=scope,
+        sort_order=sort_order,
+    )
 
 
 @app.route("/delpost", methods=["POST"])
