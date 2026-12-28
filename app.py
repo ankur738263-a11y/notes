@@ -1,342 +1,289 @@
-from ast import Add
-# import jsonify
+import json
+import os
+import secrets
+import sqlite3
 from flask import (
     Flask,
-    render_template,
+    jsonify,
     redirect,
-    render_template_string,
-    url_for,
+    render_template,
     request,
     session,
-    jsonify
+    url_for,
 )
-import sqlite3
+from werkzeug.security import check_password_hash, generate_password_hash
 
-import json
-db = "db"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "notes.db")
+LOGIN_JSON_PATH = os.path.join(BASE_DIR, "login.json")
+NOTES_JSON_PATH = os.path.join(BASE_DIR, "notes.json")
+
+# Auth backend: "db" for SQLite (notes.db), "json" for login.json
+AUTH_BACKEND = os.environ.get("NOTES_AUTH_BACKEND", "db")
+
 app = Flask(__name__)
-app.config['TEMPLATES_AUTO_RELOAD'] = True
-# Required for session system
-app.secret_key = "supersecretkey"
+app.config["TEMPLATES_AUTO_RELOAD"] = True
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+
 
 def connect_sql():
-    conn = sqlite3.connect("notes.db")
-    curser = conn.cursor()
-    return curser, conn
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
 
 
+def init_db():
+    with connect_sql() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS login (
+                ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                username VARCHAR(50) NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
 
-def open_json(file):
-    with open(file, "r") as file:
-            users = json.load(file)
-    return users
+
+def open_json(path):
+    try:
+        with open(path, "r", encoding="utf-8") as file:
+            data = json.load(file)
+            return data if isinstance(data, list) else []
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []
 
 
-# def save_json(file):
+def save_json(path, data):
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(data, file, indent=4)
 
-@app.route('/', methods=["GET", "POST"])
+
+def register_user(username, password):
+    password_hash = generate_password_hash(password)
+
+    if AUTH_BACKEND == "json":
+        users = open_json(LOGIN_JSON_PATH)
+        if any(user.get("username") == username for user in users):
+            return False
+        users.append({"username": username, "password": password_hash})
+        save_json(LOGIN_JSON_PATH, users)
+        return True
+
+    init_db()
+    try:
+        with connect_sql() as conn:
+            conn.execute(
+                "INSERT INTO login (username, password_hash) VALUES (?, ?)",
+                (username, password_hash),
+            )
+        return True
+    except sqlite3.IntegrityError:
+        return False
+
+
+def verify_user(username, password):
+    if AUTH_BACKEND == "json":
+        users = open_json(LOGIN_JSON_PATH)
+        for user in users:
+            if user.get("username") == username:
+                stored_hash = user.get("password", "")
+                return bool(stored_hash) and check_password_hash(stored_hash, password)
+        return False
+
+    init_db()
+    with connect_sql() as conn:
+        row = conn.execute(
+            "SELECT password_hash FROM login WHERE username = ?",
+            (username,),
+        ).fetchone()
+    if not row:
+        return False
+    return check_password_hash(row["password_hash"], password)
+
+
+@app.route("/", methods=["GET", "POST"])
 def home():
     if "user" in session:
-        
-        username = session["user"]
         return redirect(url_for("dashboard"))
-    if request.method == 'POST': 
 
-        username = request.form.get('username')
-        password = request.form.get('password')
-        if db == "json":
-        # Read users
-            users = open_json("login.json")
+    if request.method == "POST":
+        username = (request.form.get("username") or "").strip()
+        password = request.form.get("password") or ""
 
-        # Check duplicate username
-            for user in users:
+        if len(username) < 3:
+            return render_template(
+                "register.html",
+                error="Username must be at least 3 characters",
+            ), 400
 
-                if user["username"] == username:
+        if not password:
+            return render_template(
+                "register.html",
+                error="Password is required",
+            ), 400
 
-                    return render_template(
-                        'register.html',
-                        error="Username already exists"
-                    )
+        if not register_user(username, password):
+            return render_template(
+                "register.html",
+                error="Username already exists",
+            ), 409
 
-        # Create new user
-            new_user = {
-                "username": username,
-                "password": password
-            }
+        session["user"] = username
+        return redirect(url_for("dashboard"))
 
-        # Add user
-            users.append(new_user)
-
-        # Save file
-            with open("login.json", "w") as file:
-                json.dump(users, file, indent=4)
-
-        # REMEMBER USER
-            session["user"] = username
-
-            return redirect(url_for('dashboard'))
-        else :
-            cur = connect_sql()
-            try:
-                cur[0].execute("""
-CREATE TABLE IF NOT EXISTS login(
-                        ID INTEGER PRIMARY KEY AUTOINCREMENT ,
-                        username VARCHAR(50) NOT NULL UNIQUE,
-                        password_hash TEXT NOT NULL,
-                        created_at DATETIME DEFAULT CURRENT_TIMESTAMP);
+    return render_template("register.html")
 
 
-""")
-                cur[0].execute(
-                """INSERT INTO login(username,password_hash) VALUES(?,?)
-                """, (username, password)
-            )
-                
-                cur[1].commit()
-                cur[0].close()
-                
-            except sqlite3.IntegrityError:
-                 return render_template(
-                        'register.html',
-                        error="Username already exists"
-                    )
-
-
-            session["user"] = username
-
-            return redirect(url_for('dashboard'))
-            
-    return render_template('register.html')
-
-
-@app.route('/login', methods=["GET", "POST"])
+@app.route("/login", methods=["GET", "POST"])
 def login():
     if "user" in session:
-
-        username = session["user"]
         return redirect(url_for("dashboard"))
+
     if request.method == "POST":
+        username = (request.form.get("username") or "").strip()
+        password = request.form.get("password") or ""
 
-        username = request.form.get("username")
-        password = request.form.get("password")
-
-        with open("login.json", "r") as file:
-            users = json.load(file)
-
-        # Check login
-        for user in users:
-
-            if (
-                user["username"] == username
-                and user["password"] == password
-            ):
-
-                # Remember user
-                session["user"] = username
-
-                return redirect(url_for("dashboard"))
+        if verify_user(username, password):
+            session["user"] = username
+            return redirect(url_for("dashboard"))
 
         return render_template(
             "login.html",
-            error="Invalid username or password"
-        )
+            error="Invalid username or password",
+        ), 401
 
-    return render_template('login.html')
+    return render_template("login.html")
 
 
-@app.route('/dashboard')
+@app.route("/dashboard")
 def dashboard():
-
-    # Check if logged in
-    if "user" in session:
-        
-        username = session["user"]
-       
-     
-
-        return render_template("dashboard.html", username=username)
-
-    return redirect(url_for("login"))
-
-@app.route('/create-note', methods=["GET", "POST"])
-def createnote():
-
     if "user" not in session:
         return redirect(url_for("login"))
 
-    username = session["user"]
+    return render_template("dashboard.html", username=session["user"])
 
+
+@app.route("/create-note", methods=["GET", "POST"])
+def createnote():
     if request.method == "POST":
+        if "user" not in session:
+            return jsonify({"error": "Authentication required"}), 401
 
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
+        title = (data.get("title") or "").strip()
+        content = (data.get("content") or "").strip()
 
-        title = data["title"]
-        content = data["content"]
-        try:
-            with open("notes.json", "r") as file:
-                posts = json.load(file)
-        except FileNotFoundError:
-            posts = []
+        if not title or not content:
+            return jsonify({"error": "Title and content are required"}), 400
 
-        user_found = False
+        username = session["user"]
+        posts = open_json(NOTES_JSON_PATH)
 
-        for user in posts:
+        user_entry = next(
+            (user for user in posts if user.get("username") == username),
+            None,
+        )
 
-            if user["username"] == username:
-
-                new_note = {
-                    "title": title,
-                    "content": content
+        if user_entry is not None:
+            if any(note.get("title") == title for note in user_entry["content"]):
+                return jsonify({"error": "A note with this title already exists"}), 409
+            user_entry["content"].append({"title": title, "content": content})
+        else:
+            posts.append(
+                {
+                    "username": username,
+                    "content": [{"title": title, "content": content}],
                 }
+            )
 
-                user["content"].append(new_note)
+        save_json(NOTES_JSON_PATH, posts)
+        return jsonify({"message": "Successfully added"}), 201
 
-                user_found = True
-
-                break
-
-        # If user does not exist
-        if not user_found:
-
-            new_user = {
-
-                "username": username,
-                "content": [
-                    {
-                        
-                        "title": title,
-                        "content": content
-                    }
-                ]
-            }
-
-            posts.append(new_user)
-
-        with open("notes.json", "w") as file:
-            json.dump(posts, file, indent=4)
-
-        return jsonify({
-            "message": "Successfully added"
-        })
+    if "user" not in session:
+        return redirect(url_for("login"))
 
     return render_template("create.html")
 
 
-
-
-   
-
-@app.route('/logout')
+@app.route("/logout")
 def logout():
-
     session.pop("user", None)
-
     return redirect(url_for("login"))
 
-@app.route('/allnotes')
-def allnotes():
 
+@app.route("/allnotes")
+def allnotes():
     if "user" not in session:
         return redirect(url_for("login"))
 
     username = session["user"]
-
-    # try:
-    with open("notes.json", "r") as file:
-            posts = json.load(file)
-    # except FileNotFoundError:
-        # posts = []
+    posts = open_json(NOTES_JSON_PATH)
 
     user_notes = []
-    # user_title = []
     for user in posts:
-        if user["username"] == username:
-
-            # user_notes.append(user["title"])
-            for u in user["content"]:  
-                user_notes.append(u)
+        if user.get("username") == username:
+            user_notes = list(user.get("content", []))
             break
-    # sum = user_notes.
-    # print(sum)
-
-    # h = type(user_notes[0])
 
     return render_template("allnotes.html", username=username, notes=user_notes)
 
 
+@app.route("/delpost", methods=["POST"])
+def delpost():
+    if "user" not in session:
+        return jsonify({"error": "Authentication required"}), 401
 
-@app.route("/delpost/<title>",methods=["GET", "POST"])
-def delpost(title):
-        
-        if "user" not in session:
-           
-            return redirect(url_for("login"))
+    data = request.get_json(silent=True) or {}
+    title = data.get("title")
+    if not isinstance(title, str) or not title:
+        return jsonify({"error": "Note title is required"}), 400
 
-   
-        if request.method == "POST":
-            print("hello")
-            
-            print(title)
-            print("kkk")
-            try:
-                with open("notes.json", "r") as file:
-                   posts = json.load(file)
-            except FileNotFoundError:
-                
-                posts = []
-            for user in posts:
-                username = session["user"]
-                if user["username"] == username: 
-                    for con in user["content"]:
-                        if con["title"] == title:
-                           print(con["title"], "ankur")
-                           user["content"].remove(con) 
-                           with open("notes.json", "w") as file:
-                                json.dump(posts, file, indent=4)
-                                print("del")
-                           return render_template("dashboard.html")
+    username = session["user"]
+    posts = open_json(NOTES_JSON_PATH)
+
+    for user in posts:
+        if user.get("username") == username:
+            for note in user.get("content", []):
+                if note.get("title") == title:
+                    user["content"].remove(note)
+                    save_json(NOTES_JSON_PATH, posts)
+                    return jsonify({"message": "Note deleted"})
+
+    return jsonify({"error": "Note not found"}), 404
 
 
-        return render_template("dashboard.html")      
+@app.route("/editpost", methods=["POST"])
+def epost():
+    if "user" not in session:
+        return jsonify({"error": "Authentication required"}), 401
 
-@app.route("/editpost/<data>",methods=["GET", "POST"])
-def epost(data):
-        
-        if "user" not in session:
-           
-            return redirect(url_for("login"))
+    data = request.get_json(silent=True) or {}
+    title = data.get("title")
+    content = data.get("content")
+    if not isinstance(title, str) or not title or not isinstance(content, str):
+        return jsonify({"error": "Title and content are required"}), 400
 
-   
-        if request.method == "POST":
-            print("hello")
-            print(data)
-            data = data.strip()
-            datal = data.split(",")
-            # print(datal)
-            # print(title)
-            # print("kkk")
-            try:
-                with open("notes.json", "r") as file:
-                   posts = json.load(file)
-            except FileNotFoundError:
-                
-                posts = []
-            for user in posts:
-                username = session["user"]
-                if user["username"] == username: 
-                    for con in user["content"]:
-                        if con["title"] == datal[1]:
-                        #    print("found")
-                        #    print(con["title"], "ankur")
-                           con["content"]  = datal[0]
-                           with open("notes.json", "w") as file:
-                                json.dump(posts, file, indent=4)
-                                print("del")
-                           return render_template("dashboard.html")
+    content = content.strip()
+    if not content:
+        return jsonify({"error": "Content cannot be empty"}), 400
+
+    username = session["user"]
+    posts = open_json(NOTES_JSON_PATH)
+
+    for user in posts:
+        if user.get("username") == username:
+            for note in user.get("content", []):
+                if note.get("title") == title:
+                    note["content"] = content
+                    save_json(NOTES_JSON_PATH, posts)
+                    return jsonify({"message": "Note updated", "content": content})
+
+    return jsonify({"error": "Note not found"}), 404
 
 
-        return render_template("dashboard.html")      
-
-
-if __name__ == '__main__':
-    app.run(debug=True)
+if __name__ == "__main__":
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

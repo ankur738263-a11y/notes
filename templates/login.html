@@ -1,39 +1,21 @@
 {% extends "base.html" %}
 
-{% block title %}
-home-loginnjn
-{% endblock %}
+{% block title %}Login - Notes App{% endblock %}
 
- {% block content %}
+{% block content %}
+<h1>Log in</h1>
 
+<form id="myForm" action="{{ url_for('login') }}" method="POST">
+    <input type="text" class="username" name="username" placeholder="Username" autocomplete="username" required>
+    <input type="password" name="password" placeholder="Password" autocomplete="current-password" required>
+    <button type="submit">Login</button>
 
+    <div class="log">
+        <a href="{{ url_for('home') }}">Need an account? Register</a>
+    </div>
 
-
-
-    <h1>log in</h1>
- <form id="myForm" action="{{ url_for('login') }}" method="POST">
-
-    <input type="text" class="username" name="username">
-    <input type="text" name="password">
-    <button type="submit">Send</button>
-
-
-</div>
-
-{% if error %}
-
-        <p style="color:red;">
-            {{ error }}
-        </p>
-
+    {% if error %}
+    <p class="alert alert-error">{{ error }}</p>
     {% endif %}
 </form>
-            
 {% endblock %}
-
-
-
- 
-
-
-

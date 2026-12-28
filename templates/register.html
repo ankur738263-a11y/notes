@@ -1,66 +1,43 @@
 {% extends "base.html" %}
 
-{% block title %}
-home-register
-{% endblock %}
+{% block title %}Register - Notes App{% endblock %}
 
- {% block content %}
+{% block content %}
+<h1>Register</h1>
 
+<form id="myForm" action="{{ url_for('home') }}" method="POST">
+    <input type="text" class="username" name="username" placeholder="Username" autocomplete="username" minlength="3" required>
+    <input type="password" class="password" name="password" placeholder="Password" autocomplete="new-password" required>
+    <button type="submit">Register</button>
 
+    <div class="log">
+        <a href="{{ url_for('login') }}">Already have an account? Login</a>
+    </div>
 
-
- <h1>register here guest</h1>
-
- <form id="myForm" action="{{ url_for('home') }}" method="POST">
-
-    <input type="text" class="username" name="username">
-    <input type="password" name="password">
-    <button type="submit">Send</button>
-<div class="log">
-
-    <a href="{{ url_for('login') }}">login</a>
-
-</div>
-
-{% if error %}
-
-        <p style="color:red;">
-            {{ error }}
-        </p>
-
+    {% if error %}
+    <p class="alert alert-error">{{ error }}</p>
     {% endif %}
 </form>
-            
 {% endblock %}
 
-
-
- {% block scr %}
-
+{% block scr %}
 <script>
-
-
-alert("Welcome to the Notes App!");
-
 const form = document.getElementById("myForm");
 
 form.addEventListener("submit", function(event) {
-
-    const username = document.querySelector(".username").value;
+    const username = document.querySelector(".username").value.trim();
+    const password = document.querySelector(".password").value;
 
     if (username.length < 3) {
-
-        alert("Username too short");
-
+        alert("Username must be at least 3 characters");
         event.preventDefault();
+        return;
     }
 
+    if (!password) {
+        alert("Password is required");
+        event.preventDefault();
+    }
 });
-
 </script>
-
 {% endblock %}
-
-
-
-

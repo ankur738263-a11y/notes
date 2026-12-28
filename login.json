@@ -1,18 +1,18 @@
 [
     {
-        "password": "1234",
+        "password": "scrypt:32768:8:1$fVjDdQ3EM3c0zs5N$7a44442b2b67b8bacb6a53c9ea65b43478948d21f34fc6376d266cd086da5511e1ced1f69556faa8f08fc13dd2ca9ec5f19a6aeab62e78e495c4fc6af3758289",
         "username": "ankurdas"
     },
     {
         "username": "ank",
-        "password": "123"
+        "password": "scrypt:32768:8:1$VeNrzFpqnl2s3vPt$d9c5503493157c95dc23efa6a22cca2175bf13243a6ea16e224b23f95435248e55fcf8b3ee2072d6a438b0a806162a9555aaa9e3741105f7d2167f5619bb1e5f"
     },
     {
         "username": "asdf",
-        "password": "159"
+        "password": "scrypt:32768:8:1$OHNiVdchd0AvYO4X$d18b3c7e9e7c116ab0fcbd2f0e1e627043a36cda238a10da1031c85679683ae848c2ef9ae3d48dc685df0bd566641dec6a392c393b0c39015e4b5a10dd1db441"
     },
     {
         "username": "kishor",
-        "password": "321"
+        "password": "scrypt:32768:8:1$Yv1GVafuk7EpXtIN$c108d6b9a2be0d196f6b19459e18429cb5898fec3b7bfa46a3011d5f4f179b1e02b5a4308b4da24ee230af9d5333efc42f4f17d59833059737457e1b3d492f07"
     }
 ]

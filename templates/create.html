@@ -1,80 +1,55 @@
 {% extends "base.html" %}
 
-{% block title %}
-home-loginnjn
-{% endblock %}
+{% block title %}Create Note - Notes App{% endblock %}
 
- {% block content %}
-
-
+{% block content %}
 <div class="cn">
-    <h1>create note</h1>
+    <h1>Create Note</h1>
 
-    <form id="registerform" >
-
-        <input id="title" type="text" name="title" placeholder="Title">
-
+    <form id="createNoteForm">
+        <input id="title" type="text" name="title" placeholder="Title" required>
         <br><br>
-        <textarea id="content" name="content" placeholder="Content"></textarea>
+        <textarea id="content" name="content" placeholder="Content" required></textarea>
+        <br>
         <button type="submit">Create</button>
-
     </form>
-    {{sub}}
 </div>
-
-
- 
-
-
-            
 {% endblock %}
-
 
 {% block scr %}
+<script>
+const form = document.getElementById("createNoteForm");
 
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
 
-    <script>
+    const titleInput = document.getElementById("title");
+    const contentInput = document.getElementById("content");
+    const title = titleInput.value.trim();
+    const content = contentInput.value.trim();
 
-        const form = document.getElementById("registerform")
+    if (!title || !content) {
+        alert("Title and content are required");
+        return;
+    }
 
-        form.addEventListener("submit", async function(event) {
+    const response = await fetch("/create-note", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ title, content })
+    });
 
-            // Stop normal form reload
-            event.preventDefault()
+    const data = await response.json();
 
-            // Get input values
-            const tit =
-                document.getElementById("title").value
-
-            const con =
-                document.getElementById("content").value
-
-            // Send data to Flask
-            const response = await fetch("/create-note", {
-
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-                    title: tit,
-                    content: con
-                })
-
-            })
-
-            // Convert response JSON
-            const data = await response.json()
-
-            alert(data.message)
-
-        })
-
-    </script>
-
+    if (response.ok) {
+        titleInput.value = "";
+        contentInput.value = "";
+        alert(data.message);
+    } else {
+        alert(data.error || "Failed to create note");
+    }
+});
+</script>
 {% endblock %}
-
-
-

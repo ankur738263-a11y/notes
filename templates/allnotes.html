@@ -1,25 +1,37 @@
 {% extends "base.html" %}
 
-{% block title %}
-your notes
-{% endblock %}
+{% block title %}Your Notes - Notes App{% endblock %}
+
 {% block extra_css %}
-
-   <style>
-
-    .st{
+<style>
+    .st {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 600px;
+        height: 400px;
+        max-height: 90%;
+        max-width: 90%;
+        padding: 5px;
+        background: black;
+        border: 1px solid black;
         border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.3);
+        z-index: 1000;
+        overflow: auto;
     }
-     #content {
-        width : 100%;
-        height : 100%;
+    .edit-textarea {
+        width: 100%;
+        height: 100%;
         resize: none;
         overflow-y: auto;
         box-sizing: border-box;
         border-radius: 10px;
         border: 5px solid black;
+        padding: 8px;
     }
-    .pop{        /* background-color: black; */
+    .pop {
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -28,178 +40,171 @@ your notes
         height: 100%;
         border-radius: 10px;
         border: 10px solid black;
-        /* justify-content: center; */
         background-color: white;
     }
-    .popup-c{
-        /* justify-content: center; */
-        /* align-items: center; */
-        /* flex: ; */
-        /* background-color: red; */
+    .popup-c {
         padding: 10px;
-        /* margin: 20px; */
     }
-    .popup-cc{
+    .popup-cc {
         width: 70%;
-        /* background-color: black; */
         height: 70%;
-
     }
-    #closeBtn{
+    .but {
+        display: flex;
+        gap: 10px;
+        padding-bottom: 10px;
+    }
+    .but button {
         padding: 10px 20px;
-        font: fallback;
-        /* float: right; */
-
-    }    
-    .but{
-        position: relative;
-        left: 27%;
-        bottom: 10px;
-
-        /* float: left; */
-        /* width: 10%; */
-
+        cursor: pointer;
     }
-   </style>
-
-{% endblock %}
-{% block scr %}
-
-<script>
-    function editfunction(btn) {
-        const tit = btn.id;
-        const con = btn.name;
-
-        const notediv  = btn.closest(".note");
-        let popup = document.createElement('div')
-
-        popup.setAttribute("class", "st")
-        popup.style.position = "fixed";
-        popup.style.top = "50%";
-        popup.style.left = "50%";
-        popup.style.transform = "translate(-50%, -50%)";
-        popup.style.width = "600px";
-        popup.style.height = "400px"
-        popup.style.maxHeight = "90%";
-        popup.style.maxWidth = "90%";
-        popup.style.padding = "5px";
-        popup.style.background = "black";
-        popup.style.border = "1px solid black";
-        popup.style.boxShadow = "0 0 10px rgba(0,0,0,0.3)";
-        popup.style.zIndex = "1000";
-        popup.style.overflow = "auto";
-        popup.innerHTML = `
-        
-       <div class = "pop">
-         <div class = "popup-c"><h1>${tit}</h1></div>
-        <div class = "popup-c popup-cc">
-            
-            
-        <textarea class= "tex" id="content" name="content" placeholder="Content"> ${con}</textarea>
-            
-            
-        </div>
-
-
-        <div class = "but"> <button id="closeBtn" > DONE </button></div>
-        
-        </div>`;
-
-
-
-
-        document.body.appendChild(popup);
-    
-
-        const butt = document.querySelector(".but");
-        butt.addEventListener("click",(eve)=>{
-            console.log(eve.target, "ghftf")
-            content = document.querySelector(".tex").value;
-            console.log(content, "ankue")
-
-            efunction(tit, content, notediv )
-            
-            document.querySelector(".st").remove()
-        })
-
-       
-    
+    .note {
+        margin-bottom: 1rem;
+        padding: 1rem;
+        background: white;
+        border-radius: 6px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
     }
-    async function deletefunction(btn) {
-        const tit = btn.id;
-
-      
-
-        const res = await fetch(`/delpost/${encodeURIComponent(tit)}`, {
-                method: 'POST'
-               
-            });
-        // btn.closest(".note").remove()
-        console.log(res.status)
-        if (res.ok) {
-             btn.closest(".note").remove()
-            
-        }
-            
-    }
-
-    async function efunction(content, tit, event) {
-        // const btn = event.target;
-        let l = []
-        l.push(tit,content)
-
-        console.log(l)
-
-        const res = await fetch(`/editpost/${encodeURIComponent(l)}`, {
-                method: 'POST'
-               
-            });
-        // btn.closest(".note").remove()
-        console.log(res.status)
-        if (res.ok) {
-            console.log("ok")
-            // bkl = document.querySelector("#ex")
-            console.log(event.target)
-            // parentdiv = event.target.closest(".note")
-
-            
-            event.querySelector(".cont").innerText = tit;
-            // contentchild_div.innerText = content;
-
-            
-        }
-            
-    }
-</script>
+</style>
 {% endblock %}
 
 {% block content %}
-
-
-
-
-
-<h1>your notes, {{username}}</h1>
-
+<h1>Your notes, {{ username }}</h1>
 
 <div class="notes">
+    {% if notes %}
+        {% for post in notes %}
+        <div class="note">
+            <h2>{{ post["title"] }}</h2>
+            <p class="cont">{{ post["content"] }}</p>
 
+            <button
+                type="button"
+                class="edit-btn"
+                data-title="{{ post['title'] }}"
+                data-content="{{ post['content'] }}"
+                onclick="editfunction(this);"
+            >EDIT</button>
 
-    ```
-    {% for post in notes %}
-    <div class="note">
-        <h2>{{post["title"]}}</h2>
-        <p class="cont">{{post["content"]}}</p>
-
-
-        <button id='{{post["title"]}} '  name ='{{post["content"]}}' onclick="editfunction(this);"  >EDIT</button>
-
-
-        <button id = '{{post["title"]}}' onclick="deletefunction(this)">DEL</button>
-    </div>
-
-    {% endfor %}
+            <button
+                type="button"
+                data-title="{{ post['title'] }}"
+                onclick="deletefunction(this);"
+            >DEL</button>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>No notes yet. <a href="{{ url_for('createnote') }}">Create your first note</a>.</p>
+    {% endif %}
 </div>
+{% endblock %}
 
+{% block scr %}
+<script>
+function editfunction(btn) {
+    const existing = document.querySelector(".st");
+    if (existing) {
+        existing.remove();
+    }
 
+    const title = btn.dataset.title;
+    const currentContent = btn.dataset.content;
+    const notediv = btn.closest(".note");
+
+    const popup = document.createElement("div");
+    popup.className = "st";
+
+    const popInner = document.createElement("div");
+    popInner.className = "pop";
+
+    const headerDiv = document.createElement("div");
+    headerDiv.className = "popup-c";
+    const heading = document.createElement("h1");
+    heading.textContent = title;
+    headerDiv.appendChild(heading);
+
+    const bodyDiv = document.createElement("div");
+    bodyDiv.className = "popup-c popup-cc";
+    const textarea = document.createElement("textarea");
+    textarea.className = "edit-textarea";
+    textarea.placeholder = "Content";
+    textarea.value = currentContent;
+    bodyDiv.appendChild(textarea);
+
+    const actionsDiv = document.createElement("div");
+    actionsDiv.className = "but";
+
+    const doneBtn = document.createElement("button");
+    doneBtn.type = "button";
+    doneBtn.textContent = "DONE";
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.textContent = "CANCEL";
+
+    actionsDiv.appendChild(doneBtn);
+    actionsDiv.appendChild(cancelBtn);
+
+    popInner.appendChild(headerDiv);
+    popInner.appendChild(bodyDiv);
+    popInner.appendChild(actionsDiv);
+    popup.appendChild(popInner);
+    document.body.appendChild(popup);
+
+    cancelBtn.addEventListener("click", () => {
+        popup.remove();
+    });
+
+    doneBtn.addEventListener("click", async () => {
+        const updatedContent = textarea.value.trim();
+        if (!updatedContent) {
+            alert("Content cannot be empty");
+            return;
+        }
+        const ok = await saveEdit(title, updatedContent, notediv, btn);
+        if (ok) {
+            popup.remove();
+        }
+    });
+}
+
+async function deletefunction(btn) {
+    const title = btn.dataset.title;
+
+    const res = await fetch("/delpost", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ title })
+    });
+
+    if (res.ok) {
+        btn.closest(".note").remove();
+    } else {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "Failed to delete note");
+    }
+}
+
+async function saveEdit(title, content, notediv, editBtn) {
+    const res = await fetch("/editpost", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ title, content })
+    });
+
+    if (res.ok) {
+        notediv.querySelector(".cont").textContent = content;
+        editBtn.dataset.content = content;
+        return true;
+    }
+
+    const data = await res.json().catch(() => ({}));
+    alert(data.error || "Failed to update note");
+    return false;
+}
+</script>
 {% endblock %}
