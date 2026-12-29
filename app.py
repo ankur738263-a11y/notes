@@ -237,7 +237,52 @@ def dashboard():
     if "user" not in session:
         return redirect(url_for("login"))
 
-    return render_template("dashboard.html", username=session["user"])
+    username = session["user"]
+    init_db()
+    with connect_sql() as conn:
+        total_notes, pinned_count = conn.execute(
+            """
+            SELECT COUNT(*), COALESCE(SUM(CASE WHEN pinned = 1 THEN 1 ELSE 0 END), 0)
+            FROM notes
+            WHERE username = ?
+            """,
+            (username,),
+        ).fetchone()
+
+        category_rows = conn.execute(
+            """
+            SELECT category, COUNT(*) AS count
+            FROM notes
+            WHERE username = ? AND category != ''
+            GROUP BY LOWER(category)
+            ORDER BY count DESC, LOWER(category) ASC
+            """,
+            (username,),
+        ).fetchall()
+
+        recent_rows = conn.execute(
+            """
+            SELECT *
+            FROM notes
+            WHERE username = ?
+            ORDER BY pinned DESC, updated_at DESC, id DESC
+            LIMIT 4
+            """,
+            (username,),
+        ).fetchall()
+
+    categories = [{"name": row["category"], "count": row["count"]} for row in category_rows]
+    recent_notes = [row_to_note(row) for row in recent_rows]
+
+    return render_template(
+        "dashboard.html",
+        username=username,
+        total_notes=total_notes,
+        pinned_count=pinned_count,
+        category_count=len(categories),
+        categories=categories,
+        recent_notes=recent_notes,
+    )
 
 
 @app.route("/create-note", methods=["GET", "POST"])

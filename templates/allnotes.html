@@ -1,188 +1,22 @@
 {% extends "base.html" %}
 
 {% block title %}Your Notes - Notes App{% endblock %}
-
-{% block extra_css %}
-<style>
-    .search-bar {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        align-items: center;
-        margin: 1rem 0;
-        padding: 0.75rem;
-        background: white;
-        border-radius: 6px;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-    .search-bar input[type="search"] {
-        flex: 1 1 200px;
-        padding: 0.5rem 0.75rem;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        font-size: 0.95rem;
-    }
-    .search-bar select,
-    .search-bar button {
-        padding: 0.5rem 0.75rem;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        font-size: 0.95rem;
-        background: white;
-        color: #333;
-        cursor: pointer;
-    }
-    .search-bar button[type="submit"] {
-        background-color: #2c3e50;
-        color: white;
-        border-color: #2c3e50;
-    }
-    .search-bar button[type="submit"]:hover {
-        background-color: #34495e;
-    }
-    .pin-filter {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35rem;
-        padding: 0.45rem 0.65rem;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        font-size: 0.9rem;
-        background: white;
-        cursor: pointer;
-        user-select: none;
-    }
-    .search-status {
-        margin-bottom: 1rem;
-        color: #555;
-        font-size: 0.9rem;
-    }
-    .note {
-        margin-bottom: 1rem;
-        padding: 1rem 1.25rem;
-        background: white;
-        border-radius: 6px;
-        border-left: 4px solid transparent;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-    .note.pinned {
-        border-left-color: #d97706;
-        background: #fffbeb;
-    }
-    .note[hidden] {
-        display: none;
-    }
-    .note-header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.5rem;
-        margin-bottom: 0.4rem;
-    }
-    .note-header h2 {
-        margin-right: auto;
-        font-size: 1.2rem;
-    }
-    .badge {
-        display: inline-block;
-        padding: 0.15rem 0.5rem;
-        border-radius: 999px;
-        font-size: 0.78rem;
-        font-weight: 600;
-    }
-    .badge-pinned {
-        background: #fef3c7;
-        color: #92400e;
-        border: 1px solid #fcd34d;
-    }
-    .badge-category {
-        background: #e2e8f0;
-        color: #1e293b;
-    }
-    .cont {
-        margin: 0.5rem 0;
-        white-space: pre-wrap;
-        word-break: break-word;
-    }
-    .note-meta {
-        font-size: 0.8rem;
-        color: #666;
-        margin-bottom: 0.65rem;
-    }
-    .note-actions {
-        display: flex;
-        gap: 0.5rem;
-    }
-    .note-actions button {
-        padding: 0.35rem 0.75rem;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        background: white;
-        cursor: pointer;
-        font-size: 0.85rem;
-    }
-    .note-actions button:hover {
-        background: #f1f5f9;
-    }
-    .st {
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 600px;
-        height: 460px;
-        max-height: 90%;
-        max-width: 90%;
-        padding: 5px;
-        background: black;
-        border: 1px solid black;
-        border-radius: 10px;
-        box-shadow: 0 0 10px rgba(0,0,0,0.3);
-        z-index: 1000;
-        overflow: auto;
-    }
-    .pop {
-        display: flex;
-        flex-direction: column;
-        gap: 0.65rem;
-        width: 100%;
-        height: 100%;
-        padding: 1rem;
-        border-radius: 10px;
-        border: 8px solid black;
-        background-color: white;
-    }
-    .pop input[type="text"],
-    .edit-textarea {
-        width: 100%;
-        padding: 0.55rem 0.7rem;
-        border: 2px solid #222;
-        border-radius: 6px;
-        font-size: 0.95rem;
-    }
-    .edit-textarea {
-        flex: 1 1 auto;
-        resize: none;
-        overflow-y: auto;
-    }
-    .but {
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
-    }
-    .but button {
-        padding: 8px 18px;
-        cursor: pointer;
-    }
-    .no-matches {
-        color: #666;
-        padding: 1rem 0;
-    }
-</style>
-{% endblock %}
+{% block description %}Browse, search, filter, pin, edit, and organize all of your notes in one place.{% endblock %}
 
 {% block content %}
-<h1>Your notes, {{ username }}</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">All Notes</h1>
+        <p class="page-subtitle">Your notes, {{ username }} &mdash; pinned notes always stay on top.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('createnote') }}">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        New Note
+    </a>
+</div>
 
 {% if total_notes > 0 %}
 <form
@@ -192,39 +26,53 @@
     method="GET"
     data-server-filtered="{{ 'true' if (query or selected_category or pinned_only) else 'false' }}"
 >
-    <input
-        type="search"
-        id="searchInput"
-        name="q"
-        value="{{ query }}"
-        placeholder="Search notes..."
-        aria-label="Search notes"
-    >
-    <select id="scopeSelect" name="scope" aria-label="Search scope">
+    <div class="search-input-wrap">
+        <span class="search-icon" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+        </span>
+        <input
+            class="input"
+            type="search"
+            id="searchInput"
+            name="q"
+            value="{{ query }}"
+            placeholder="Search notes..."
+            aria-label="Search notes"
+        >
+    </div>
+
+    <select class="select" id="scopeSelect" name="scope" aria-label="Search scope">
         <option value="all" {% if scope == 'all' %}selected{% endif %}>All fields</option>
         <option value="title" {% if scope == 'title' %}selected{% endif %}>Title only</option>
         <option value="content" {% if scope == 'content' %}selected{% endif %}>Content only</option>
     </select>
-    <select id="categorySelect" name="category" aria-label="Filter by category">
+
+    <select class="select" id="categorySelect" name="category" aria-label="Filter by category">
         <option value="" {% if not selected_category %}selected{% endif %}>All categories</option>
         {% for cat in categories %}
         <option value="{{ cat }}" {% if selected_category|lower == cat|lower %}selected{% endif %}>{{ cat }}</option>
         {% endfor %}
         <option value="{{ uncategorized_value }}" {% if selected_category == uncategorized_value %}selected{% endif %}>Uncategorized</option>
     </select>
+
     <label class="pin-filter">
         <input type="checkbox" id="pinnedOnlyCheckbox" name="pinned" value="1" {% if pinned_only %}checked{% endif %}>
         Pinned only
     </label>
-    <select id="sortSelect" name="sort" aria-label="Sort notes">
+
+    <select class="select" id="sortSelect" name="sort" aria-label="Sort notes">
         <option value="default" {% if sort_order == 'default' %}selected{% endif %}>Newest first</option>
         <option value="updated" {% if sort_order == 'updated' %}selected{% endif %}>Recently updated</option>
         <option value="oldest" {% if sort_order == 'oldest' %}selected{% endif %}>Oldest first</option>
         <option value="az" {% if sort_order == 'az' %}selected{% endif %}>Title A–Z</option>
         <option value="za" {% if sort_order == 'za' %}selected{% endif %}>Title Z–A</option>
     </select>
-    <button type="submit">Search</button>
-    <button type="button" id="clearSearchBtn">Clear</button>
+
+    <button type="submit" class="btn btn-primary">Search</button>
+    <button type="button" class="btn btn-secondary" id="clearSearchBtn">Clear</button>
 </form>
 
 <p class="search-status" id="searchStatus">
@@ -241,7 +89,7 @@
 <div class="notes" id="notesList">
     {% if notes %}
         {% for post in notes %}
-        <div
+        <article
             class="note{% if post['pinned'] %} pinned{% endif %}"
             data-id="{{ post['id'] }}"
             data-title="{{ post['title'] }}"
@@ -252,50 +100,97 @@
             data-updated-at="{{ post['updated_at'] }}"
         >
             <div class="note-header">
+                <div class="note-badges">
+                    <span class="badge badge-pinned" {% if not post['pinned'] %}hidden{% endif %}>
+                        <svg class="icon-sm" style="width:12px;height:12px;" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                            <path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6a1 1 0 0 1 1-1h.5V3h-9v2H8a1 1 0 0 1 1 1z"/>
+                        </svg>
+                        Pinned
+                    </span>
+                    <span class="badge badge-category" {% if not post['category'] %}hidden{% endif %}>{{ post["category"] }}</span>
+                </div>
                 <h2 class="note-title">{{ post["title"] }}</h2>
-                <span class="badge badge-pinned" {% if not post['pinned'] %}hidden{% endif %}>Pinned</span>
-                <span class="badge badge-category" {% if not post['category'] %}hidden{% endif %}>{{ post["category"] }}</span>
             </div>
 
             <p class="cont">{{ post["content"] }}</p>
 
             <p class="note-meta">
-                Created: <span class="meta-created">{{ post["created_at"] }}</span> UTC
-                {% if post["updated_at"] != post["created_at"] %}
-                &middot; Updated: <span class="meta-updated">{{ post["updated_at"] }}</span> UTC
-                {% else %}
-                <span class="meta-updated-wrap" hidden>&middot; Updated: <span class="meta-updated">{{ post["updated_at"] }}</span> UTC</span>
-                {% endif %}
+                <span>Created <span class="meta-created">{{ post["created_at"] }}</span> UTC</span>
+                <span class="meta-updated-wrap" {% if post["updated_at"] == post["created_at"] %}hidden{% endif %}>
+                    &middot; Updated <span class="meta-updated">{{ post["updated_at"] }}</span> UTC
+                </span>
             </p>
 
             <div class="note-actions">
                 <button
                     type="button"
-                    class="pin-btn"
+                    class="btn btn-ghost btn-sm pin-btn{% if post['pinned'] %} is-pinned{% endif %}"
                     onclick="togglePin(this);"
-                >{{ "UNPIN" if post["pinned"] else "PIN" }}</button>
-                <button
-                    type="button"
-                    class="edit-btn"
-                    onclick="editfunction(this);"
-                >EDIT</button>
-                <button
-                    type="button"
-                    class="del-btn"
-                    onclick="deletefunction(this);"
-                >DEL</button>
+                >
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" fill="{% if post['pinned'] %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 17v5"/>
+                        <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6a1 1 0 0 1 1-1h.5V3h-9v2H8a1 1 0 0 1 1 1z"/>
+                    </svg>
+                    <span class="pin-label">{{ "UNPIN" if post["pinned"] else "PIN" }}</span>
+                </button>
+
+                <div class="note-actions-right">
+                    <button
+                        type="button"
+                        class="btn btn-ghost btn-sm edit-btn"
+                        onclick="editfunction(this);"
+                    >
+                        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 20h9"/>
+                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                        </svg>
+                        EDIT
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-danger-ghost btn-sm del-btn"
+                        onclick="confirmDelete(this);"
+                    >
+                        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="3 6 5 6 21 6"/>
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                            <path d="M10 11v6M14 11v6"/>
+                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                        </svg>
+                        DEL
+                    </button>
+                </div>
             </div>
-        </div>
+        </article>
         {% endfor %}
     {% elif total_notes > 0 %}
-        <p class="no-matches" id="noMatchesMsg">No matching notes found.</p>
+        <div class="empty-state" id="noMatchesMsg">
+            <h2 class="empty-title">No matching notes found.</h2>
+            <p class="empty-text">Try adjusting your search keywords, category, or pinned filter.</p>
+            <a class="btn btn-secondary" href="{{ url_for('allnotes') }}">Clear Filters</a>
+        </div>
     {% else %}
-        <p id="emptyState">No notes yet. <a href="{{ url_for('createnote') }}">Create your first note</a>.</p>
+        <div class="empty-state" id="emptyState">
+            <div class="empty-icon" aria-hidden="true">
+                <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="12" y1="18" x2="12" y2="12"/>
+                    <line x1="9" y1="15" x2="15" y2="15"/>
+                </svg>
+            </div>
+            <h2 class="empty-title">No notes yet</h2>
+            <p class="empty-text">Your notes will appear here once you create your first one.</p>
+            <a class="btn btn-primary" href="{{ url_for('createnote') }}">Create your first note</a>
+        </div>
     {% endif %}
 </div>
 
 {% if notes %}
-<p class="no-matches" id="noMatchesMsg" hidden>No matching notes found.</p>
+<div class="empty-state" id="noMatchesMsg" hidden style="margin-top: 1rem;">
+    <h2 class="empty-title">No matching notes found.</h2>
+    <p class="empty-text">Try a different keyword or reset your filters.</p>
+</div>
 {% endif %}
 {% endblock %}
 
@@ -314,6 +209,29 @@ const searchStatus = document.getElementById("searchStatus");
 const noMatchesMsg = document.getElementById("noMatchesMsg");
 const hasServerFilter = searchForm ? searchForm.dataset.serverFiltered === "true" : false;
 let totalNotesCount = {{ total_notes }};
+let activeEscapeHandler = null;
+
+function closeActiveModal() {
+    document.querySelectorAll(".modal-backdrop").forEach((el) => el.remove());
+    if (activeEscapeHandler) {
+        document.removeEventListener("keydown", activeEscapeHandler);
+        activeEscapeHandler = null;
+    }
+}
+
+function registerModalDismiss(backdrop) {
+    backdrop.addEventListener("click", (event) => {
+        if (event.target === backdrop) {
+            closeActiveModal();
+        }
+    });
+    activeEscapeHandler = (event) => {
+        if (event.key === "Escape") {
+            closeActiveModal();
+        }
+    };
+    document.addEventListener("keydown", activeEscapeHandler);
+}
 
 function compareCards(a, b, sortOrder) {
     const pinnedDiff = Number(b.dataset.pinned) - Number(a.dataset.pinned);
@@ -472,7 +390,12 @@ function updateCardFromNote(card, note) {
     pinBadge.hidden = !note.pinned;
 
     const pinBtn = card.querySelector(".pin-btn");
-    pinBtn.textContent = note.pinned ? "UNPIN" : "PIN";
+    pinBtn.classList.toggle("is-pinned", Boolean(note.pinned));
+    pinBtn.querySelector(".pin-label").textContent = note.pinned ? "UNPIN" : "PIN";
+    const pinSvg = pinBtn.querySelector("svg");
+    if (pinSvg) {
+        pinSvg.setAttribute("fill", note.pinned ? "currentColor" : "none");
+    }
 
     const catBadge = card.querySelector(".badge-category");
     catBadge.textContent = note.category || "";
@@ -498,9 +421,7 @@ async function togglePin(btn) {
 
     const res = await fetch("/toggle-pin", {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: noteId })
     });
 
@@ -508,16 +429,14 @@ async function togglePin(btn) {
     if (res.ok && data.note) {
         updateCardFromNote(card, data.note);
         applyFilterAndSort();
+        window.showToast(data.message, "success");
     } else {
-        alert(data.error || "Failed to update pin status");
+        window.showToast(data.error || "Failed to update pin status", "error");
     }
 }
 
 function editfunction(btn) {
-    const existing = document.querySelector(".st");
-    if (existing) {
-        existing.remove();
-    }
+    closeActiveModal();
 
     const card = btn.closest(".note");
     const noteId = Number(card.dataset.id);
@@ -525,78 +444,200 @@ function editfunction(btn) {
     const currentContent = card.dataset.content;
     const currentCategory = card.dataset.category || "";
 
-    const popup = document.createElement("div");
-    popup.className = "st";
+    const backdrop = document.createElement("div");
+    backdrop.className = "modal-backdrop";
 
-    const popInner = document.createElement("div");
-    popInner.className = "pop";
+    const dialog = document.createElement("div");
+    dialog.className = "modal-card";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-label", "Edit note");
 
+    const header = document.createElement("div");
+    header.className = "modal-header";
+    const modalTitle = document.createElement("h2");
+    modalTitle.className = "modal-title";
+    modalTitle.textContent = "Edit Note";
+    const closeX = document.createElement("button");
+    closeX.type = "button";
+    closeX.className = "btn btn-ghost btn-sm";
+    closeX.setAttribute("aria-label", "Close dialog");
+    closeX.textContent = "✕";
+    header.appendChild(modalTitle);
+    header.appendChild(closeX);
+
+    const body = document.createElement("div");
+    body.className = "modal-body";
+
+    const titleField = document.createElement("div");
+    const titleLabel = document.createElement("label");
+    titleLabel.textContent = "Title";
     const titleInput = document.createElement("input");
+    titleInput.className = "input";
     titleInput.type = "text";
     titleInput.placeholder = "Title";
     titleInput.value = currentTitle;
+    titleField.appendChild(titleLabel);
+    titleField.appendChild(titleInput);
 
+    const categoryField = document.createElement("div");
+    const categoryLabel = document.createElement("label");
+    categoryLabel.textContent = "Category (optional)";
     const categoryInput = document.createElement("input");
+    categoryInput.className = "input";
     categoryInput.type = "text";
-    categoryInput.placeholder = "Category (optional)";
+    categoryInput.placeholder = "e.g. Work, Personal, Ideas";
     categoryInput.maxLength = 40;
     categoryInput.setAttribute("list", "editCategorySuggestions");
     categoryInput.value = currentCategory;
+    categoryField.appendChild(categoryLabel);
+    categoryField.appendChild(categoryInput);
 
+    const contentField = document.createElement("div");
+    const contentLabel = document.createElement("label");
+    contentLabel.textContent = "Content";
     const textarea = document.createElement("textarea");
-    textarea.className = "edit-textarea";
-    textarea.placeholder = "Content";
+    textarea.className = "textarea modal-textarea";
+    textarea.placeholder = "Write your note...";
     textarea.value = currentContent;
+    contentField.appendChild(contentLabel);
+    contentField.appendChild(textarea);
 
-    const actionsDiv = document.createElement("div");
-    actionsDiv.className = "but";
+    body.appendChild(titleField);
+    body.appendChild(categoryField);
+    body.appendChild(contentField);
 
-    const doneBtn = document.createElement("button");
-    doneBtn.type = "button";
-    doneBtn.textContent = "DONE";
+    const footer = document.createElement("div");
+    footer.className = "modal-footer";
 
+    const countSpan = document.createElement("span");
+    countSpan.className = "word-counter";
+    const updateModalCount = () => {
+        const text = textarea.value;
+        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        countSpan.textContent = `${words} ${words === 1 ? "word" : "words"}`;
+    };
+    updateModalCount();
+    textarea.addEventListener("input", updateModalCount);
+
+    const actions = document.createElement("div");
+    actions.className = "modal-actions";
     const cancelBtn = document.createElement("button");
     cancelBtn.type = "button";
-    cancelBtn.textContent = "CANCEL";
+    cancelBtn.className = "btn btn-secondary";
+    cancelBtn.textContent = "Cancel";
+    const doneBtn = document.createElement("button");
+    doneBtn.type = "button";
+    doneBtn.className = "btn btn-primary";
+    doneBtn.textContent = "Save Changes";
+    actions.appendChild(cancelBtn);
+    actions.appendChild(doneBtn);
 
-    actionsDiv.appendChild(doneBtn);
-    actionsDiv.appendChild(cancelBtn);
+    footer.appendChild(countSpan);
+    footer.appendChild(actions);
 
-    popInner.appendChild(titleInput);
-    popInner.appendChild(categoryInput);
-    popInner.appendChild(textarea);
-    popInner.appendChild(actionsDiv);
-    popup.appendChild(popInner);
-    document.body.appendChild(popup);
+    dialog.appendChild(header);
+    dialog.appendChild(body);
+    dialog.appendChild(footer);
+    backdrop.appendChild(dialog);
+    document.body.appendChild(backdrop);
+    registerModalDismiss(backdrop);
+    textarea.focus();
 
-    cancelBtn.addEventListener("click", () => {
-        popup.remove();
-    });
+    closeX.addEventListener("click", closeActiveModal);
+    cancelBtn.addEventListener("click", closeActiveModal);
 
     doneBtn.addEventListener("click", async () => {
         const updatedTitle = titleInput.value.trim();
         const updatedCategory = categoryInput.value.trim();
         const updatedContent = textarea.value.trim();
         if (!updatedTitle || !updatedContent) {
-            alert("Title and content are required");
+            window.showToast("Title and content are required", "error");
             return;
         }
+        doneBtn.disabled = true;
+        doneBtn.textContent = "Saving...";
         const ok = await saveEdit(noteId, updatedTitle, updatedContent, updatedCategory, card);
         if (ok) {
-            popup.remove();
+            closeActiveModal();
+        } else {
+            doneBtn.disabled = false;
+            doneBtn.textContent = "Save Changes";
         }
     });
 }
 
-async function deletefunction(btn) {
+function confirmDelete(btn) {
+    closeActiveModal();
     const card = btn.closest(".note");
     const noteId = Number(card.dataset.id);
+    const noteTitle = card.dataset.title;
 
+    const backdrop = document.createElement("div");
+    backdrop.className = "modal-backdrop";
+
+    const dialog = document.createElement("div");
+    dialog.className = "modal-card modal-card-sm";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-label", "Confirm deletion");
+
+    const header = document.createElement("div");
+    header.className = "modal-header";
+    const modalTitle = document.createElement("h2");
+    modalTitle.className = "modal-title";
+    modalTitle.textContent = "Delete note?";
+    header.appendChild(modalTitle);
+
+    const body = document.createElement("div");
+    body.className = "modal-body";
+    const msg = document.createElement("p");
+    msg.style.color = "var(--text-secondary)";
+    msg.textContent = `This will permanently delete "${noteTitle}". This action cannot be undone.`;
+    body.appendChild(msg);
+
+    const footer = document.createElement("div");
+    footer.className = "modal-footer modal-footer-end";
+    const actions = document.createElement("div");
+    actions.className = "modal-actions";
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "btn btn-secondary";
+    cancelBtn.textContent = "Cancel";
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "btn btn-danger";
+    deleteBtn.textContent = "Delete";
+    actions.appendChild(cancelBtn);
+    actions.appendChild(deleteBtn);
+    footer.appendChild(actions);
+
+    dialog.appendChild(header);
+    dialog.appendChild(body);
+    dialog.appendChild(footer);
+    backdrop.appendChild(dialog);
+    document.body.appendChild(backdrop);
+    registerModalDismiss(backdrop);
+    cancelBtn.focus();
+
+    cancelBtn.addEventListener("click", closeActiveModal);
+    deleteBtn.addEventListener("click", async () => {
+        deleteBtn.disabled = true;
+        deleteBtn.textContent = "Deleting...";
+        const ok = await deleteNoteById(noteId, card);
+        if (ok) {
+            closeActiveModal();
+        } else {
+            deleteBtn.disabled = false;
+            deleteBtn.textContent = "Delete";
+        }
+    });
+}
+
+async function deleteNoteById(noteId, card) {
     const res = await fetch("/delpost", {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: noteId })
     });
 
@@ -605,18 +646,18 @@ async function deletefunction(btn) {
         totalNotesCount = Math.max(0, totalNotesCount - 1);
         syncCategoryOptions();
         applyFilterAndSort();
-    } else {
-        const data = await res.json().catch(() => ({}));
-        alert(data.error || "Failed to delete note");
+        window.showToast("Note deleted", "success");
+        return true;
     }
+    const data = await res.json().catch(() => ({}));
+    window.showToast(data.error || "Failed to delete note", "error");
+    return false;
 }
 
 async function saveEdit(noteId, title, content, category, card) {
     const res = await fetch("/editpost", {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: noteId, title, content, category })
     });
 
@@ -637,10 +678,11 @@ async function saveEdit(noteId, title, content, category, card) {
         }
         syncCategoryOptions();
         applyFilterAndSort();
+        window.showToast("Changes saved", "success");
         return true;
     }
 
-    alert(data.error || "Failed to update note");
+    window.showToast(data.error || "Failed to update note", "error");
     return false;
 }
 </script>

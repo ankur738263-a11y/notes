@@ -1,21 +1,70 @@
 {% extends "base.html" %}
 
 {% block title %}Login - Notes App{% endblock %}
+{% block description %}Sign in to your Notes App workspace to access, search, and organize your personal notes.{% endblock %}
 
 {% block content %}
-<h1>Log in</h1>
+<div class="auth-shell">
+    <section class="auth-card" aria-labelledby="loginHeading">
+        <div class="auth-header">
+            <span class="brand-mark" aria-hidden="true">
+                <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="8" y1="13" x2="16" y2="13"/>
+                    <line x1="8" y1="17" x2="13" y2="17"/>
+                </svg>
+            </span>
+            <h1 class="auth-title" id="loginHeading">Welcome back</h1>
+            <p class="auth-subtitle">Sign in to continue writing and organizing your notes.</p>
+        </div>
 
-<form id="myForm" action="{{ url_for('login') }}" method="POST">
-    <input type="text" class="username" name="username" placeholder="Username" autocomplete="username" required>
-    <input type="password" name="password" placeholder="Password" autocomplete="current-password" required>
-    <button type="submit">Login</button>
+        <form id="myForm" action="{{ url_for('login') }}" method="POST">
+            <div class="field">
+                <label for="loginUsername">Username</label>
+                <input
+                    id="loginUsername"
+                    type="text"
+                    class="input username"
+                    name="username"
+                    placeholder="Enter your username"
+                    autocomplete="username"
+                    required
+                    autofocus
+                >
+            </div>
 
-    <div class="log">
-        <a href="{{ url_for('home') }}">Need an account? Register</a>
-    </div>
+            <div class="field">
+                <label for="loginPassword">Password</label>
+                <div class="password-wrap">
+                    <input
+                        id="loginPassword"
+                        type="password"
+                        class="input password"
+                        name="password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+                    <button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
 
-    {% if error %}
-    <p class="alert alert-error">{{ error }}</p>
-    {% endif %}
-</form>
+            <button type="submit" class="btn btn-primary btn-lg btn-block">Login</button>
+
+            {% if error %}
+            <p class="alert alert-error" role="alert">{{ error }}</p>
+            {% endif %}
+        </form>
+
+        <div class="auth-footer">
+            Need an account? <a href="{{ url_for('home') }}">Register</a>
+        </div>
+    </section>
+</div>
 {% endblock %}

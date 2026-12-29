@@ -1,113 +1,117 @@
 {% extends "base.html" %}
 
 {% block title %}Create Note - Notes App{% endblock %}
-
-{% block extra_css %}
-<style>
-    .cn {
-        max-width: 640px;
-        background: white;
-        padding: 1.5rem;
-        border-radius: 6px;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-    .cn h1 {
-        margin-bottom: 1rem;
-    }
-    .field {
-        margin-bottom: 1rem;
-    }
-    .field label {
-        display: block;
-        margin-bottom: 0.35rem;
-        font-weight: 600;
-    }
-    .field input[type="text"],
-    .field textarea {
-        width: 100%;
-        padding: 0.6rem 0.75rem;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        font-size: 0.95rem;
-    }
-    .field textarea {
-        min-height: 150px;
-        resize: vertical;
-    }
-    .pin-row {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        margin-bottom: 1rem;
-    }
-    .cn button[type="submit"] {
-        padding: 0.6rem 1.25rem;
-        background-color: #2c3e50;
-        color: white;
-        border: none;
-        border-radius: 4px;
-        cursor: pointer;
-        font-size: 0.95rem;
-    }
-    .cn button[type="submit"]:hover {
-        background-color: #34495e;
-    }
-</style>
-{% endblock %}
+{% block description %}Write a new note with optional category and pinning in Notes App.{% endblock %}
 
 {% block content %}
-<div class="cn">
-    <h1>Create Note</h1>
-
-    <form id="createNoteForm">
-        <div class="field">
-            <label for="title">Title</label>
-            <input id="title" type="text" name="title" placeholder="Title" required>
+<div class="editor-shell">
+    <div class="page-header" style="margin-bottom: 1.25rem;">
+        <div>
+            <h1 class="page-title">Create Note</h1>
+            <p class="page-subtitle">Write freely, add a category, or pin it to stay at the top.</p>
         </div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('allnotes') }}">&larr; Back to All Notes</a>
+    </div>
 
-        <div class="field">
-            <label for="category">Category (optional)</label>
+    <div class="editor-card">
+        <form id="createNoteForm">
+            <label for="title" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Title</label>
             <input
-                id="category"
+                id="title"
+                class="editor-title-input"
                 type="text"
-                name="category"
-                list="categorySuggestions"
-                maxlength="40"
-                placeholder="e.g. Work, Personal, Ideas"
+                name="title"
+                placeholder="Untitled note..."
+                required
+                autofocus
             >
-            <datalist id="categorySuggestions">
-                {% for cat in suggested_categories %}
-                <option value="{{ cat }}"></option>
+
+            <div class="editor-meta-row">
+                <div class="editor-category-wrap">
+                    <label for="category" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Category</label>
+                    <input
+                        id="category"
+                        class="input"
+                        type="text"
+                        name="category"
+                        list="categorySuggestions"
+                        maxlength="40"
+                        placeholder="Category (optional, e.g. Work, Ideas)"
+                    >
+                    <datalist id="categorySuggestions">
+                        {% for cat in suggested_categories %}
+                        <option value="{{ cat }}"></option>
+                        {% endfor %}
+                    </datalist>
+                </div>
+
+                <label class="switch-label" for="pinned">
+                    <input class="switch-input" id="pinned" type="checkbox" name="pinned">
+                    <span class="switch-track" aria-hidden="true"></span>
+                    <span>Pin to top</span>
+                </label>
+            </div>
+
+            {% if suggested_categories %}
+            <div class="chip-row" style="margin-bottom: 1rem;" id="quickCategoryChips" aria-label="Suggested categories">
+                {% for cat in suggested_categories[:6] %}
+                <button type="button" class="chip" data-category-chip="{{ cat }}">{{ cat }}</button>
                 {% endfor %}
-            </datalist>
-        </div>
+            </div>
+            {% endif %}
 
-        <div class="field">
-            <label for="content">Content</label>
-            <textarea id="content" name="content" placeholder="Write your note..." required></textarea>
-        </div>
+            <label for="content" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Content</label>
+            <textarea
+                id="content"
+                class="editor-textarea"
+                name="content"
+                placeholder="Write your note here..."
+                required
+            ></textarea>
 
-        <div class="pin-row">
-            <input id="pinned" type="checkbox" name="pinned">
-            <label for="pinned">Pin this note to the top</label>
-        </div>
-
-        <button type="submit">Create</button>
-    </form>
+            <div class="editor-footer">
+                <span class="word-counter" id="wordCounter">0 words &middot; 0 characters</span>
+                <div class="editor-actions">
+                    <a class="btn btn-secondary" href="{{ url_for('allnotes') }}">Cancel</a>
+                    <button type="submit" class="btn btn-primary" id="saveNoteBtn">Save Note</button>
+                </div>
+            </div>
+        </form>
+    </div>
 </div>
 {% endblock %}
 
 {% block scr %}
 <script>
 const form = document.getElementById("createNoteForm");
+const titleInput = document.getElementById("title");
+const categoryInput = document.getElementById("category");
+const contentInput = document.getElementById("content");
+const pinnedInput = document.getElementById("pinned");
+const saveNoteBtn = document.getElementById("saveNoteBtn");
+const wordCounter = document.getElementById("wordCounter");
+const quickCategoryChips = document.getElementById("quickCategoryChips");
+
+function updateWordCounter() {
+    const text = contentInput.value;
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    const chars = text.length;
+    wordCounter.textContent = `${words} ${words === 1 ? "word" : "words"} · ${chars} ${chars === 1 ? "character" : "characters"}`;
+}
+
+contentInput.addEventListener("input", updateWordCounter);
+
+if (quickCategoryChips) {
+    quickCategoryChips.addEventListener("click", (event) => {
+        const chip = event.target.closest("[data-category-chip]");
+        if (!chip) return;
+        categoryInput.value = chip.dataset.categoryChip;
+        categoryInput.focus();
+    });
+}
 
 form.addEventListener("submit", async function(event) {
     event.preventDefault();
-
-    const titleInput = document.getElementById("title");
-    const categoryInput = document.getElementById("category");
-    const contentInput = document.getElementById("content");
-    const pinnedInput = document.getElementById("pinned");
 
     const title = titleInput.value.trim();
     const category = categoryInput.value.trim();
@@ -115,40 +119,52 @@ form.addEventListener("submit", async function(event) {
     const pinned = pinnedInput.checked;
 
     if (!title || !content) {
-        alert("Title and content are required");
+        window.showToast("Title and content are required", "error");
         return;
     }
 
-    const response = await fetch("/create-note", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ title, content, category, pinned })
-    });
+    saveNoteBtn.disabled = true;
+    saveNoteBtn.textContent = "Saving...";
 
-    const data = await response.json();
+    try {
+        const response = await fetch("/create-note", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ title, content, category, pinned })
+        });
 
-    if (response.ok) {
-        titleInput.value = "";
-        categoryInput.value = "";
-        contentInput.value = "";
-        pinnedInput.checked = false;
+        const data = await response.json().catch(() => ({}));
 
-        if (category) {
-            const datalist = document.getElementById("categorySuggestions");
-            const exists = Array.from(datalist.options).some(
-                (opt) => opt.value.toLowerCase() === category.toLowerCase()
-            );
-            if (!exists) {
-                const option = document.createElement("option");
-                option.value = category;
-                datalist.appendChild(option);
+        if (response.ok) {
+            titleInput.value = "";
+            categoryInput.value = "";
+            contentInput.value = "";
+            pinnedInput.checked = false;
+            updateWordCounter();
+
+            if (category) {
+                const datalist = document.getElementById("categorySuggestions");
+                const exists = Array.from(datalist.options).some(
+                    (opt) => opt.value.toLowerCase() === category.toLowerCase()
+                );
+                if (!exists) {
+                    const option = document.createElement("option");
+                    option.value = category;
+                    datalist.appendChild(option);
+                }
             }
+            window.showToast(data.message || "Note saved", "success");
+            titleInput.focus();
+        } else {
+            window.showToast(data.error || "Failed to create note", "error");
         }
-        alert(data.message);
-    } else {
-        alert(data.error || "Failed to create note");
+    } catch {
+        window.showToast("Network error while saving note", "error");
+    } finally {
+        saveNoteBtn.disabled = false;
+        saveNoteBtn.textContent = "Save Note";
     }
 });
 </script>
